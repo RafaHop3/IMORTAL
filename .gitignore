@@ -1,0 +1,47 @@
+# ─── Python ────────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.pyc
+
+# ─── Ambientes Virtuais ────────────────────────────────────────────────────────
+venv/
+.venv/
+env/
+.env
+!.env.example
+
+# ─── Saídas do IMORTAL ────────────────────────────────────────────────────────
+output/
+*.hex
+*.elf
+*.o
+
+# ─── Logs ─────────────────────────────────────────────────────────────────────
+*.log
+*.log.*
+
+# ─── Build / Temporários ──────────────────────────────────────────────────────
+build/
+dist/
+*.egg-info/
+.eggs/
+tmp/
+temp/
+
+# ─── Ferramentas de Desenvolvimento ───────────────────────────────────────────
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.DS_Store
+Thumbs.db
+
+# ─── IDEs ─────────────────────────────────────────────────────────────────────
+.vscode/settings.json
+.idea/
+*.swp
+*.swo

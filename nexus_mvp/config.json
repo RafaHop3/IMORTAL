@@ -1,0 +1,29 @@
+{
+  "model": "qwen2.5-coder:1.5b",
+  "temperature": 0.0,
+  "ollama_host": "http://localhost:11434",
+  "timeout_seconds": 30,
+
+  "valid_actions": {
+    "sys_monitor": {
+      "description": "Monitora saúde do sistema local (CPU, RAM, disco)",
+      "required_fields": ["action", "target"],
+      "optional_fields": [],
+      "example": {"action": "sys_monitor", "target": "local"}
+    },
+    "log_audit": {
+      "description": "Audita arquivo de log buscando falhas e anomalias",
+      "required_fields": ["action", "file"],
+      "optional_fields": ["pattern"],
+      "example": {"action": "log_audit", "file": "auth.log"}
+    },
+    "net_check": {
+      "description": "Verifica conectividade e status HTTP de um host",
+      "required_fields": ["action", "host"],
+      "optional_fields": ["port", "timeout"],
+      "example": {"action": "net_check", "host": "exemplo.com"}
+    }
+  },
+
+  "system_prompt": "Você é um parser de comandos CLI. Sua única função é converter a intenção do usuário em JSON estrito. Responda SOMENTE com um objeto JSON válido, sem markdown, sem explicações, sem texto adicional. Use exatamente uma das actions: sys_monitor, log_audit, net_check. Exemplos: {\"action\": \"sys_monitor\", \"target\": \"local\"} | {\"action\": \"log_audit\", \"file\": \"auth.log\"} | {\"action\": \"net_check\", \"host\": \"google.com\"}"
+}

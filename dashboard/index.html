@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Nexus // Intent Router</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Orbitron:wght@500;700;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="particles"></div>
+
+    <header class="glass-header">
+        <div class="logo">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+            </svg>
+            <h1>NEXUS <span>AI Router</span></h1>
+        </div>
+        <div class="status">
+            <div class="pulse-dot"></div>
+            <span>System Online</span>
+        </div>
+    </header>
+
+    <main class="container">
+        <section class="input-section glass-panel">
+            <h2>Human Intent Gateway</h2>
+            <p class="subtitle">Enter your request in natural language. Our system will automatically translate and route it to the appropriate machine learning pipeline.</p>
+            
+            <div class="prompt-area">
+                <textarea id="intent-input" placeholder="e.g. 'Calculate the valuation of a SaaS startup with $50k MRR' or 'Make the microcontroller blink an LED on pin 13 safely...'"></textarea>
+                <div class="input-actions">
+                    <button class="btn primary" id="btn-process">
+                        <span>TRANSLATE & ROUTE</span>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M5 12h14M12 5l7 7-7 7"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <div class="presets">
+                <span class="preset-label">Quick Scenarios:</span>
+                <button class="preset-tag" data-intent="Calculate the valuation of my startup with $10k MRR and 5% churn.">Financial Valuation</button>
+                <button class="preset-tag" data-intent="Read analog sensor A0 and blink LED on pin 13 safely.">Hardware Compilation</button>
+                <button class="preset-tag" data-intent="What is the best tax strategy for a B2B SaaS under the new Brazilian IBS/CBS reform?">Tax Planning</button>
+            </div>
+        </section>
+
+        <!-- Processing State Overlay -->
+        <div id="processing-overlay" class="hidden">
+            <div class="loader-ring"></div>
+            <p id="processing-text" class="glitch-text">Translating Intent...</p>
+            <div class="progress-bar-container">
+                <div class="progress-bar" id="progress-bar"></div>
+            </div>
+        </div>
+
+        <section id="results-section" class="results-section hidden">
+            <div class="glass-panel result-panel">
+                <div class="result-header">
+                    <h3>
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+                        </svg>
+                        Routing Decision
+                    </h3>
+                    <div class="model-badge" id="model-badge">PREVISICILA ML</div>
+                </div>
+                
+                <div class="dashboard-grid">
+                    <!-- Extracted Parameters -->
+                    <div class="data-card">
+                        <h4>Extracted Parameters</h4>
+                        <div class="code-block" id="extracted-params"></div>
+                    </div>
+                    
+                    <!-- ML Output Simulation -->
+                    <div class="data-card main-output">
+                        <h4>Model Output</h4>
+                        <div class="output-content" id="ml-output"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script src="app.js"></script>
+</body>
+</html>

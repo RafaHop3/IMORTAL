@@ -1,0 +1,52 @@
+IMORTAL — AI-Powered Formal Verification Toolchain for Embedded Systems
+Copyright 2026 Rafael Hop3
+
+Este produto inclui software desenvolvido pelo Projeto IMORTAL
+(https://github.com/RafaHop3/IMORTAL).
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+AVISO DE PROPRIEDADE INTELECTUAL / INTELLECTUAL PROPERTY NOTICE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+A arquitetura de tripla verificação (Validação Estrutural → Prova Formal
+Z3 → Sandbox Fuzzing → HITL), o pipeline de compilação orientado por IA
+com Representação Intermediária (IR) customizada, e o protocolo de
+autorização humana para gravação em hardware embarcado são criações
+originais documentadas neste repositório desde a data de criação do
+primeiro commit.
+
+The triple-verification architecture (Structural Validation → Z3 Formal
+Proof → Sandbox Fuzzing → HITL), the AI-driven compilation pipeline with
+custom Intermediate Representation (IR), and the human-authorization
+protocol for embedded hardware flashing are original creations documented
+in this repository since the date of the first commit.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+DEPENDÊNCIAS DE TERCEIROS / THIRD-PARTY DEPENDENCIES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Este software usa as seguintes bibliotecas de terceiros:
+
+- z3-solver (Microsoft Research) — MIT License
+  https://github.com/Z3Prover/z3
+
+- rich (Will McGugan) — MIT License
+  https://github.com/Textualize/rich
+
+- python-dotenv (Saurabh Kumar) — BSD License
+  https://github.com/theskumar/python-dotenv
+
+- flask (Pallets Projects) — BSD License
+  https://github.com/pallets/flask
+
+- flask-cors (Cory Dolphin) — MIT License
+  https://github.com/corydolphin/flask-cors
+
+- pytest (Holger Krekel et al.) — MIT License
+  https://github.com/pytest-dev/pytest
+
+- avr-gcc (Free Software Foundation) — GPL v3
+  https://gcc.gnu.org/
+
+O Ollama e os modelos LLM usados localmente são regidos por suas
+respectivas licenças. O Projeto IMORTAL não distribui nenhum modelo.

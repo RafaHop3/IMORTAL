@@ -1,0 +1,1061 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Orbe Nexus — Seu Assistente de Máquina</title>
+  <meta name="description" content="Fale com sua máquina em português. O Nexus entende e responde sem jargão técnico." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@300;400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* ══════════════════════════════════════════════
+       RESET & TOKENS
+    ══════════════════════════════════════════════ */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #07080f;
+      --surface:   #0e101c;
+      --surface2:  #141726;
+      --border:    rgba(139,92,246,0.18);
+      --border2:   rgba(255,255,255,0.06);
+      --purple:    #8b5cf6;
+      --purple-l:  #a78bfa;
+      --blue:      #3b82f6;
+      --cyan:      #06b6d4;
+      --green:     #10b981;
+      --yellow:    #f59e0b;
+      --orange:    #f97316;
+      --red:       #ef4444;
+      --text:      #e2e8f0;
+      --text-muted:#94a3b8;
+      --text-dim:  #475569;
+      --radius:    16px;
+      --radius-sm: 10px;
+      --glow:      0 0 60px rgba(139,92,246,0.25);
+      --shadow:    0 8px 32px rgba(0,0,0,0.5);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ══════════════════════════════════════════════
+       BACKGROUND EFFECTS
+    ══════════════════════════════════════════════ */
+    .bg-glow {
+      position: fixed; inset: 0; pointer-events: none; z-index: 0;
+      background:
+        radial-gradient(ellipse 80% 50% at 50% -10%, rgba(139,92,246,0.12) 0%, transparent 60%),
+        radial-gradient(ellipse 50% 40% at 90% 80%, rgba(59,130,246,0.08) 0%, transparent 50%),
+        radial-gradient(ellipse 40% 30% at 10% 70%, rgba(6,182,212,0.06) 0%, transparent 50%);
+    }
+
+    /* Partículas flutuantes */
+    .particle {
+      position: fixed;
+      width: 2px; height: 2px;
+      border-radius: 50%;
+      background: var(--purple-l);
+      opacity: 0;
+      animation: float-particle linear infinite;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    @keyframes float-particle {
+      0%   { transform: translateY(100vh) translateX(0); opacity: 0; }
+      10%  { opacity: 0.6; }
+      90%  { opacity: 0.3; }
+      100% { transform: translateY(-10vh) translateX(30px); opacity: 0; }
+    }
+
+    /* ══════════════════════════════════════════════
+       LAYOUT
+    ══════════════════════════════════════════════ */
+    .app {
+      position: relative; z-index: 1;
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 0 20px 60px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    /* ══════════════════════════════════════════════
+       HEADER / HERO
+    ══════════════════════════════════════════════ */
+    .hero {
+      text-align: center;
+      padding: 48px 20px 20px;
+      position: relative;
+    }
+
+    .orb-container {
+      position: relative;
+      width: 120px; height: 120px;
+      margin: 0 auto 24px;
+    }
+
+    .orb-img {
+      width: 120px; height: 120px;
+      border-radius: 50%;
+      object-fit: cover;
+      filter: drop-shadow(0 0 24px rgba(139,92,246,0.7));
+      animation: orb-pulse 4s ease-in-out infinite;
+    }
+
+    .orb-ring {
+      position: absolute; inset: -8px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(139,92,246,0.4);
+      animation: ring-spin 8s linear infinite;
+    }
+
+    .orb-ring::after {
+      content: '';
+      position: absolute;
+      top: -3px; left: 50%;
+      width: 8px; height: 8px;
+      background: var(--purple-l);
+      border-radius: 50%;
+      transform: translateX(-50%);
+      box-shadow: 0 0 10px var(--purple-l);
+    }
+
+    @keyframes orb-pulse {
+      0%, 100% { filter: drop-shadow(0 0 20px rgba(139,92,246,0.6)); transform: scale(1); }
+      50%       { filter: drop-shadow(0 0 40px rgba(139,92,246,0.9)); transform: scale(1.04); }
+    }
+    @keyframes ring-spin { to { transform: rotate(360deg); } }
+
+    .hero h1 {
+      font-family: 'Outfit', sans-serif;
+      font-size: clamp(26px, 5vw, 38px);
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      background: linear-gradient(135deg, #e2e8f0 0%, var(--purple-l) 50%, var(--cyan) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 10px;
+    }
+
+    .hero .tagline {
+      font-size: 16px;
+      color: var(--text-muted);
+      font-weight: 400;
+      max-width: 480px;
+      margin: 0 auto;
+      line-height: 1.6;
+    }
+
+    /* Status badge */
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      margin-top: 18px;
+      padding: 6px 14px;
+      border-radius: 99px;
+      background: rgba(16,185,129,0.08);
+      border: 1px solid rgba(16,185,129,0.2);
+      font-size: 12px;
+      color: var(--green);
+      transition: all 0.3s;
+    }
+
+    .status-badge.offline {
+      background: rgba(239,68,68,0.08);
+      border-color: rgba(239,68,68,0.2);
+      color: var(--red);
+    }
+
+    .status-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+      animation: status-blink 2s ease-in-out infinite;
+    }
+
+    @keyframes status-blink {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.3; }
+    }
+
+    /* ══════════════════════════════════════════════
+       INPUT CARD
+    ══════════════════════════════════════════════ */
+    .input-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 6px 6px 6px 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: var(--shadow), 0 0 0 1px rgba(139,92,246,0.05);
+      transition: border-color 0.3s, box-shadow 0.3s;
+    }
+
+    .input-card:focus-within {
+      border-color: rgba(139,92,246,0.5);
+      box-shadow: var(--shadow), 0 0 0 3px rgba(139,92,246,0.12);
+    }
+
+    .input-icon { font-size: 20px; flex-shrink: 0; }
+
+    #user-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      font-size: 15px;
+      line-height: 1.5;
+      resize: none;
+      min-height: 24px;
+      max-height: 120px;
+      overflow-y: auto;
+      padding: 10px 0;
+    }
+
+    #user-input::placeholder { color: var(--text-dim); }
+
+    #send-btn {
+      flex-shrink: 0;
+      width: 48px; height: 48px;
+      border-radius: 12px;
+      border: none;
+      background: linear-gradient(135deg, var(--purple), #6d28d9);
+      color: white;
+      font-size: 20px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.2s, box-shadow 0.2s, opacity 0.2s;
+      box-shadow: 0 4px 14px rgba(139,92,246,0.4);
+    }
+
+    #send-btn:hover:not(:disabled) {
+      transform: scale(1.08);
+      box-shadow: 0 6px 20px rgba(139,92,246,0.6);
+    }
+
+    #send-btn:active:not(:disabled) { transform: scale(0.95); }
+    #send-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    /* Sugestões rápidas */
+    .suggestions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 0 4px;
+    }
+
+    .suggestion-chip {
+      padding: 7px 14px;
+      border-radius: 99px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+
+    .suggestion-chip:hover {
+      border-color: var(--purple);
+      color: var(--purple-l);
+      background: rgba(139,92,246,0.08);
+      transform: translateY(-1px);
+    }
+
+    /* ══════════════════════════════════════════════
+       THINKING ANIMATION
+    ══════════════════════════════════════════════ */
+    .thinking-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px 24px;
+      display: none;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .thinking-card.visible { display: flex; }
+
+    .thinking-orb {
+      width: 44px; height: 44px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--purple), var(--blue));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+      animation: thinking-pulse 1.5s ease-in-out infinite;
+      box-shadow: 0 0 20px rgba(139,92,246,0.4);
+    }
+
+    @keyframes thinking-pulse {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 20px rgba(139,92,246,0.4); }
+      50%       { transform: scale(1.1); box-shadow: 0 0 35px rgba(139,92,246,0.7); }
+    }
+
+    .thinking-text { flex: 1; }
+
+    .thinking-text p {
+      color: var(--text-muted);
+      font-size: 14px;
+      margin-bottom: 10px;
+    }
+
+    .thinking-text strong { color: var(--text); }
+
+    .dots {
+      display: flex;
+      gap: 5px;
+    }
+
+    .dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--purple);
+      animation: dot-bounce 1.4s ease-in-out infinite;
+    }
+
+    .dot:nth-child(2) { animation-delay: 0.2s; }
+    .dot:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes dot-bounce {
+      0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+      40%            { transform: scale(1.2); opacity: 1; }
+    }
+
+    /* ══════════════════════════════════════════════
+       RESULT CARD
+    ══════════════════════════════════════════════ */
+    .result-card {
+      border-radius: var(--radius);
+      overflow: hidden;
+      border: 1px solid var(--border2);
+      box-shadow: var(--shadow);
+      animation: result-in 0.5s cubic-bezier(0.16,1,0.3,1) both;
+    }
+
+    @keyframes result-in {
+      from { opacity: 0; transform: translateY(20px) scale(0.97); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .result-header {
+      padding: 20px 24px 16px;
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+    }
+
+    .result-header.color-green  { background: linear-gradient(135deg, rgba(16,185,129,0.12), rgba(16,185,129,0.04)); border-bottom: 1px solid rgba(16,185,129,0.15); }
+    .result-header.color-blue   { background: linear-gradient(135deg, rgba(59,130,246,0.12), rgba(59,130,246,0.04)); border-bottom: 1px solid rgba(59,130,246,0.15); }
+    .result-header.color-yellow { background: linear-gradient(135deg, rgba(245,158,11,0.12), rgba(245,158,11,0.04)); border-bottom: 1px solid rgba(245,158,11,0.15); }
+    .result-header.color-orange { background: linear-gradient(135deg, rgba(249,115,22,0.12), rgba(249,115,22,0.04)); border-bottom: 1px solid rgba(249,115,22,0.15); }
+    .result-header.color-red    { background: linear-gradient(135deg, rgba(239,68,68,0.12),  rgba(239,68,68,0.04));  border-bottom: 1px solid rgba(239,68,68,0.15); }
+
+    .result-emoji { font-size: 36px; flex-shrink: 0; line-height: 1; }
+
+    .result-meta { flex: 1; }
+
+    .result-action-label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      margin-bottom: 6px;
+    }
+
+    .result-summary {
+      font-size: 16px;
+      font-weight: 500;
+      line-height: 1.5;
+      color: var(--text);
+    }
+
+    .result-body {
+      background: var(--surface);
+      padding: 20px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Detail row */
+    .detail-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      background: var(--surface2);
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border2);
+    }
+
+    .detail-icon { font-size: 18px; flex-shrink: 0; }
+
+    .detail-info { flex: 1; min-width: 0; }
+
+    .detail-label {
+      font-size: 11px;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+
+    .detail-value {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .detail-tip {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Log sample */
+    .log-section { margin-top: 4px; }
+
+    .log-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 8px;
+    }
+
+    .log-item {
+      padding: 10px 14px;
+      background: rgba(0,0,0,0.3);
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      border-left: 2px solid var(--orange);
+      line-height: 1.4;
+    }
+
+    /* Result footer */
+    .result-footer {
+      padding: 10px 24px 14px;
+      background: var(--surface);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-top: 1px solid var(--border2);
+    }
+
+    .result-time {
+      font-size: 11px;
+      color: var(--text-dim);
+    }
+
+    .btn-details {
+      font-size: 12px;
+      color: var(--purple-l);
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 6px;
+      transition: background 0.2s;
+    }
+    .btn-details:hover { background: rgba(139,92,246,0.1); }
+
+    /* Raw JSON drawer */
+    .raw-drawer {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.4s ease;
+    }
+    .raw-drawer.open { max-height: 400px; }
+
+    .raw-json {
+      margin: 0 24px 14px;
+      padding: 14px;
+      background: rgba(0,0,0,0.5);
+      border-radius: var(--radius-sm);
+      font-family: 'Courier New', monospace;
+      font-size: 12px;
+      color: var(--cyan);
+      overflow-x: auto;
+      border: 1px solid var(--border2);
+      line-height: 1.6;
+    }
+
+    /* ══════════════════════════════════════════════
+       HISTORY
+    ══════════════════════════════════════════════ */
+    .section-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      padding: 0 4px;
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .history-item {
+      padding: 12px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border2);
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .history-item:hover {
+      border-color: var(--border);
+      background: var(--surface2);
+      transform: translateX(3px);
+    }
+
+    .history-emoji { font-size: 20px; flex-shrink: 0; }
+
+    .history-info { flex: 1; min-width: 0; }
+
+    .history-input {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .history-summary {
+      font-size: 12px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 2px;
+    }
+
+    .history-time {
+      font-size: 11px;
+      color: var(--text-dim);
+      flex-shrink: 0;
+    }
+
+    /* ══════════════════════════════════════════════
+       CAPABILITIES GRID
+    ══════════════════════════════════════════════ */
+    .cap-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+
+    .cap-card {
+      background: var(--surface);
+      border: 1px solid var(--border2);
+      border-radius: var(--radius);
+      padding: 20px;
+      transition: all 0.25s;
+      cursor: default;
+    }
+
+    .cap-card:hover {
+      border-color: var(--border);
+      transform: translateY(-2px);
+      box-shadow: 0 12px 32px rgba(0,0,0,0.4);
+    }
+
+    .cap-icon {
+      font-size: 32px;
+      margin-bottom: 12px;
+      display: block;
+    }
+
+    .cap-title {
+      font-family: 'Outfit', sans-serif;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+
+    .cap-desc {
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .cap-examples {
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .cap-example {
+      font-size: 12px;
+      color: var(--text-dim);
+      padding: 5px 10px;
+      background: var(--surface2);
+      border-radius: 6px;
+      cursor: pointer;
+      transition: color 0.2s;
+    }
+
+    .cap-example:hover { color: var(--purple-l); }
+
+    /* ══════════════════════════════════════════════
+       ERROR STATE
+    ══════════════════════════════════════════════ */
+    .error-card {
+      background: rgba(239,68,68,0.08);
+      border: 1px solid rgba(239,68,68,0.2);
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+      animation: result-in 0.4s both;
+    }
+
+    .error-icon { font-size: 28px; }
+
+    .error-text h3 { font-size: 15px; color: var(--red); margin-bottom: 6px; }
+    .error-text p  { font-size: 13px; color: var(--text-muted); line-height: 1.5; }
+
+    /* ══════════════════════════════════════════════
+       UTILITY
+    ══════════════════════════════════════════════ */
+    .hidden { display: none !important; }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(139,92,246,0.3); border-radius: 99px; }
+
+    @media (max-width: 600px) {
+      .cap-grid { grid-template-columns: 1fr; }
+      .hero { padding-top: 28px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Efeitos de fundo -->
+<div class="bg-glow"></div>
+<div id="particles"></div>
+
+<div class="app">
+
+  <!-- ─── HERO ──────────────────────────────── -->
+  <header class="hero">
+    <div class="orb-container">
+      <img src="orb.png" alt="Orbe Nexus" class="orb-img" onerror="this.style.display='none'; document.getElementById('orb-fallback').style.display='flex'" />
+      <div id="orb-fallback" style="display:none;width:120px;height:120px;border-radius:50%;background:linear-gradient(135deg,#8b5cf6,#3b82f6);align-items:center;justify-content:center;font-size:48px;box-shadow:0 0 40px rgba(139,92,246,0.6);">🔮</div>
+      <div class="orb-ring"></div>
+    </div>
+
+    <h1>Orbe Nexus</h1>
+    <p class="tagline">
+      Fale com sua máquina em português normal.<br/>
+      Sem termos técnicos, sem julgamento — só respostas claras.
+    </p>
+
+    <div class="status-badge" id="status-badge">
+      <div class="status-dot"></div>
+      <span id="status-text">Verificando conexão…</span>
+    </div>
+  </header>
+
+  <!-- ─── INPUT ─────────────────────────────── -->
+  <div>
+    <div class="input-card" id="input-card">
+      <span class="input-icon">💬</span>
+      <textarea
+        id="user-input"
+        placeholder="O que você quer saber? Ex: como está minha máquina agora?"
+        rows="1"
+        autocomplete="off"
+        spellcheck="true"
+      ></textarea>
+      <button id="send-btn" title="Enviar (Enter)">➤</button>
+    </div>
+
+    <div class="suggestions" style="margin-top: 10px;" id="suggestions">
+      <button class="suggestion-chip" onclick="fillInput('Como está minha máquina agora?')">⚙️ Saúde da máquina</button>
+      <button class="suggestion-chip" onclick="fillInput('Verifique se o site google.com está online')">🌐 Checar um site</button>
+      <button class="suggestion-chip" onclick="fillInput('Analise o arquivo auth.log buscando problemas')">🔍 Analisar log</button>
+    </div>
+  </div>
+
+  <!-- ─── THINKING ──────────────────────────── -->
+  <div class="thinking-card" id="thinking-card">
+    <div class="thinking-orb">🧠</div>
+    <div class="thinking-text">
+      <p><strong>Estou pensando…</strong></p>
+      <p id="thinking-phase">Lendo o que você escreveu</p>
+      <div class="dots">
+        <div class="dot"></div>
+        <div class="dot"></div>
+        <div class="dot"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── RESULT ────────────────────────────── -->
+  <div id="result-container"></div>
+
+  <!-- ─── HISTÓRICO ─────────────────────────── -->
+  <div id="history-section" class="hidden">
+    <p class="section-title">Consultas anteriores</p>
+    <div class="history-list" id="history-list"></div>
+  </div>
+
+  <!-- ─── O QUE EU SEI FAZER ────────────────── -->
+  <div>
+    <p class="section-title" style="margin-bottom:12px;">O que eu sei fazer</p>
+    <div class="cap-grid">
+      <div class="cap-card">
+        <span class="cap-icon">⚙️</span>
+        <div class="cap-title">Saúde da Máquina</div>
+        <div class="cap-desc">Verifico processador, memória e disco. Conto tudo em português simples.</div>
+        <div class="cap-examples">
+          <div class="cap-example" onclick="fillInput('Como está minha máquina agora?')">→ "Como está minha máquina agora?"</div>
+          <div class="cap-example" onclick="fillInput('Meu computador está travando, o que está pesado?')">→ "Meu computador está travando, o que está pesado?"</div>
+        </div>
+      </div>
+
+      <div class="cap-card">
+        <span class="cap-icon">🌐</span>
+        <div class="cap-title">Checar Sites e Serviços</div>
+        <div class="cap-desc">Descubro se um site está fora do ar ou respondendo normalmente.</div>
+        <div class="cap-examples">
+          <div class="cap-example" onclick="fillInput('O site github.com está fora do ar?')">→ "O site github.com está fora do ar?"</div>
+          <div class="cap-example" onclick="fillInput('Verifica se o orbesystems.com.br está no ar')">→ "Verifica se o orbesystems.com.br está no ar"</div>
+        </div>
+      </div>
+
+      <div class="cap-card">
+        <span class="cap-icon">🔍</span>
+        <div class="cap-title">Auditoria de Logs</div>
+        <div class="cap-desc">Leio arquivos de registro e te explico o que de suspeito encontrei — sem jargão.</div>
+        <div class="cap-examples">
+          <div class="cap-example" onclick="fillInput('Tem algo estranho no arquivo auth.log?')">→ "Tem algo estranho no arquivo auth.log?"</div>
+          <div class="cap-example" onclick="fillInput('Analise o auth.log por mim')">→ "Analise o auth.log por mim"</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /app -->
+
+<script>
+/* ═══════════════════════════════════════════════════
+   PARTÍCULAS
+═══════════════════════════════════════════════════ */
+(function createParticles() {
+  const container = document.getElementById('particles');
+  for (let i = 0; i < 18; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.left = Math.random() * 100 + 'vw';
+    p.style.animationDuration = (12 + Math.random() * 18) + 's';
+    p.style.animationDelay = (Math.random() * 15) + 's';
+    p.style.width = p.style.height = (Math.random() < 0.5 ? 2 : 3) + 'px';
+    p.style.opacity = '0';
+    container.appendChild(p);
+  }
+})();
+
+/* ═══════════════════════════════════════════════════
+   ESTADO
+═══════════════════════════════════════════════════ */
+const API = 'http://localhost:5000/api';
+let isLoading = false;
+
+/* ═══════════════════════════════════════════════════
+   STATUS DO SERVIDOR
+═══════════════════════════════════════════════════ */
+async function checkStatus() {
+  const badge = document.getElementById('status-badge');
+  const text  = document.getElementById('status-text');
+  try {
+    const r = await fetch(`${API}/status`, { signal: AbortSignal.timeout(3000) });
+    const d = await r.json();
+    if (d.server === 'online' && d.ollama === 'online') {
+      badge.className = 'status-badge';
+      text.textContent = `Nexus online · ${d.models_available} modelos disponíveis`;
+    } else if (d.server === 'online') {
+      badge.className = 'status-badge offline';
+      text.textContent = 'Servidor ok, mas Ollama está offline';
+    }
+  } catch {
+    badge.className = 'status-badge offline';
+    text.textContent = 'Servidor offline — inicie o server.py';
+  }
+}
+checkStatus();
+setInterval(checkStatus, 10000);
+
+/* ═══════════════════════════════════════════════════
+   INPUT
+═══════════════════════════════════════════════════ */
+const textarea = document.getElementById('user-input');
+const sendBtn  = document.getElementById('send-btn');
+
+textarea.addEventListener('input', function() {
+  this.style.height = 'auto';
+  this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+});
+
+textarea.addEventListener('keydown', function(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendQuery();
+  }
+});
+
+sendBtn.addEventListener('click', sendQuery);
+
+function fillInput(text) {
+  textarea.value = text;
+  textarea.dispatchEvent(new Event('input'));
+  textarea.focus();
+}
+
+/* ═══════════════════════════════════════════════════
+   QUERY PRINCIPAL
+═══════════════════════════════════════════════════ */
+const thinkingPhases = [
+  'Lendo o que você escreveu…',
+  'Consultando o motor de inteligência local…',
+  'Executando a verificação na sua máquina…',
+  'Traduzindo o resultado para você…'
+];
+
+async function sendQuery() {
+  const input = textarea.value.trim();
+  if (!input || isLoading) return;
+
+  isLoading = true;
+  sendBtn.disabled = true;
+  textarea.disabled = true;
+
+  // Limpa resultado anterior
+  document.getElementById('result-container').innerHTML = '';
+
+  // Mostra pensando
+  showThinking(input);
+
+  // Anima as fases do pensamento
+  let phaseIdx = 0;
+  const phaseInterval = setInterval(() => {
+    phaseIdx = (phaseIdx + 1) % thinkingPhases.length;
+    const el = document.getElementById('thinking-phase');
+    if (el) el.textContent = thinkingPhases[phaseIdx];
+  }, 2500);
+
+  try {
+    const response = await fetch(`${API}/query`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ input }),
+      signal: AbortSignal.timeout(60000)
+    });
+
+    clearInterval(phaseInterval);
+    hideThinking();
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      showError(data.summary || 'Algo deu errado. Tente novamente.');
+    } else {
+      showResult(data);
+      refreshHistory();
+    }
+
+  } catch(e) {
+    clearInterval(phaseInterval);
+    hideThinking();
+    if (e.name === 'TimeoutError') {
+      showError('Demorou demais para responder. O Ollama pode estar carregando o modelo. Tente novamente em instantes.');
+    } else {
+      showError('Não consegui me conectar ao servidor. Verifique se o server.py está rodando.');
+    }
+  }
+
+  textarea.value = '';
+  textarea.style.height = 'auto';
+  isLoading = false;
+  sendBtn.disabled = false;
+  textarea.disabled = false;
+  textarea.focus();
+}
+
+/* ═══════════════════════════════════════════════════
+   THINKING
+═══════════════════════════════════════════════════ */
+function showThinking(input) {
+  const card = document.getElementById('thinking-card');
+  document.getElementById('thinking-phase').textContent = thinkingPhases[0];
+  card.classList.add('visible');
+  card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function hideThinking() {
+  document.getElementById('thinking-card').classList.remove('visible');
+}
+
+/* ═══════════════════════════════════════════════════
+   RENDERIZA RESULTADO
+═══════════════════════════════════════════════════ */
+function actionLabel(action) {
+  const map = {
+    sys_monitor: 'Monitor de Sistema',
+    log_audit:   'Auditoria de Log',
+    net_check:   'Verificação de Rede'
+  };
+  return map[action] || action;
+}
+
+function showResult(data) {
+  const container = document.getElementById('result-container');
+
+  const rawStr = JSON.stringify(data.raw || {}, null, 2);
+
+  let detailsHtml = '';
+  (data.details || []).forEach(d => {
+    detailsHtml += `
+      <div class="detail-row">
+        <span class="detail-icon">${d.icon}</span>
+        <div class="detail-info">
+          <div class="detail-label">${d.label}</div>
+          <div class="detail-value">${d.value}</div>
+          ${d.tip ? `<div class="detail-tip">${d.tip}</div>` : ''}
+        </div>
+      </div>`;
+  });
+
+  let logSampleHtml = '';
+  if (data.log_sample && data.log_sample.length > 0) {
+    logSampleHtml = `
+      <div class="log-section">
+        <div class="log-title">Últimas ocorrências encontradas:</div>
+        ${data.log_sample.map(l => `<div class="log-item">${l}</div>`).join('')}
+      </div>`;
+  }
+
+  const rawId = 'raw-' + Date.now();
+
+  container.innerHTML = `
+    <div class="result-card">
+      <div class="result-header color-${data.color}">
+        <div class="result-emoji">${data.emoji}</div>
+        <div class="result-meta">
+          <div class="result-action-label">${actionLabel(data.action)}</div>
+          <div class="result-summary">${data.summary}</div>
+        </div>
+      </div>
+
+      ${detailsHtml || logSampleHtml ? `
+      <div class="result-body">
+        ${detailsHtml}
+        ${logSampleHtml}
+      </div>` : ''}
+
+      <div class="result-footer">
+        <span class="result-time">⏱ Respondido em ${data.elapsed_ms}ms</span>
+        <button class="btn-details" onclick="toggleRaw('${rawId}')">Ver dados técnicos</button>
+      </div>
+
+      <div class="raw-drawer" id="${rawId}">
+        <pre class="raw-json">${escapeHtml(rawStr)}</pre>
+      </div>
+    </div>`;
+
+  container.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function toggleRaw(id) {
+  const el = document.getElementById(id);
+  el.classList.toggle('open');
+  const btn = el.previousElementSibling.querySelector('.btn-details');
+  btn.textContent = el.classList.contains('open') ? 'Esconder dados técnicos' : 'Ver dados técnicos';
+}
+
+function showError(msg) {
+  document.getElementById('result-container').innerHTML = `
+    <div class="error-card">
+      <div class="error-icon">😕</div>
+      <div class="error-text">
+        <h3>Ops, algo deu errado</h3>
+        <p>${msg}</p>
+      </div>
+    </div>`;
+}
+
+function escapeHtml(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+/* ═══════════════════════════════════════════════════
+   HISTÓRICO
+═══════════════════════════════════════════════════ */
+async function refreshHistory() {
+  try {
+    const r = await fetch(`${API}/history`);
+    const items = await r.json();
+    const section = document.getElementById('history-section');
+    const list    = document.getElementById('history-list');
+
+    if (!items.length) { section.classList.add('hidden'); return; }
+
+    section.classList.remove('hidden');
+    list.innerHTML = items.map(item => `
+      <div class="history-item" onclick="fillInput('${escapeHtml(item.input)}')">
+        <span class="history-emoji">${item.emoji}</span>
+        <div class="history-info">
+          <div class="history-input">${escapeHtml(item.input)}</div>
+          <div class="history-summary">${escapeHtml(item.summary)}</div>
+        </div>
+        <span class="history-time">${item.timestamp}</span>
+      </div>
+    `).join('');
+  } catch { /* silencia erros de histórico */ }
+}
+refreshHistory();
+</script>
+</body>
+</html>
