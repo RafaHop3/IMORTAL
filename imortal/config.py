@@ -13,17 +13,17 @@ try:
 except ImportError:
     pass  # python-dotenv opcional; variáveis de ambiente do sistema são suficientes
 
-# ─── Servidor HTTP ────────────────────────────────────────────────────────────
-PORT: int = int(os.getenv("IMORTAL_PORT", "8000"))
-HOST: str = os.getenv("IMORTAL_HOST", "127.0.0.1")  # Nunca 0.0.0.0 por padrão
+# ─── Modo de Operação ────────────────────────────────────────────────────────────
+PRODUCTION_MODE: bool = os.getenv("PRODUCTION_MODE", "false").lower() == "true"
 
-# Origens permitidas para CORS (apenas loopback por padrão)
-ALLOWED_ORIGINS: set = set(
-    os.getenv(
-        "IMORTAL_ALLOWED_ORIGINS",
-        f"http://localhost:{PORT},http://127.0.0.1:{PORT}"
-    ).split(",")
-)
+# ─── Servidor HTTP ────────────────────────────────────────────────────────────
+PORT: int = int(os.getenv("PORT", os.getenv("IMORTAL_PORT", "8000")))
+# Em produção: bind em 0.0.0.0 para aceitar conexões externas no container
+HOST: str = os.getenv("IMORTAL_HOST", "0.0.0.0" if PRODUCTION_MODE else "127.0.0.1")
+
+# CORS: em prod aceita qualquer origem; em dev só loopback
+_default_origins = "*" if PRODUCTION_MODE else f"http://localhost:{PORT},http://127.0.0.1:{PORT}"
+ALLOWED_ORIGINS: set = set(os.getenv("IMORTAL_ALLOWED_ORIGINS", _default_origins).split(","))
 
 # Tamanho máximo do corpo de requisição HTTP (1 MB por padrão)
 MAX_BODY_SIZE: int = int(os.getenv("IMORTAL_MAX_BODY_BYTES", str(1 * 1024 * 1024)))
@@ -31,7 +31,12 @@ MAX_BODY_SIZE: int = int(os.getenv("IMORTAL_MAX_BODY_BYTES", str(1 * 1024 * 1024
 # Máximo de requisições pesadas simultâneas (Z3 + Fuzzing)
 MAX_CONCURRENT_PIPELINES: int = int(os.getenv("IMORTAL_MAX_CONCURRENT", "3"))
 
-# ─── Motor de IA (Ollama) ─────────────────────────────────────────────────────
+# ─── Motor de IA ────────────────────────────────────────────────────────────
+# Google Gemini API (produção / cloud)
+GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "")
+GEMINI_MODEL: str = os.getenv("GEMINI_MODEL", "gemini-2.0-flash")
+
+# Ollama local (desenvolvimento)
 OLLAMA_URL: str = os.getenv("OLLAMA_URL", "http://localhost:11434/api/generate")
 DEFAULT_MODEL: str = os.getenv("IMORTAL_MODEL", "qwen2.5-coder:7b")
 OLLAMA_TIMEOUT: float = float(os.getenv("OLLAMA_TIMEOUT", "4.0"))

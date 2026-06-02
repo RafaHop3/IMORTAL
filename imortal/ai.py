@@ -4,7 +4,10 @@ import urllib.request
 import urllib.error
 from typing import Dict, Any, Tuple
 from imortal.ir import get_default_ir, validate_ir
-from imortal.config import OLLAMA_URL, DEFAULT_MODEL, OLLAMA_TIMEOUT
+from imortal.config import (
+    OLLAMA_URL, DEFAULT_MODEL, OLLAMA_TIMEOUT,
+    GEMINI_API_KEY, GEMINI_MODEL, PRODUCTION_MODE,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -181,49 +184,91 @@ def generate_mock_ir(prompt: str) -> Dict[str, Any]:
         "assertions": []
     }
 
-async def generate_ir_from_intent(prompt: str, model_name: str = DEFAULT_MODEL) -> Tuple[Dict[str, Any], bool]:
-    """
-    Tenta interagir com o Ollama local. Caso falhe ou esteja offline,
-    utiliza o gerador de mocks de alta fidelidade como fallback automático.
-    Retorna (ir_dict, is_mock).
-    """
-    payload = {
-        "model": model_name,
-        "prompt": f"{SYSTEM_PROMPT}\n\nIntenção Humana: {prompt}",
-        "stream": False
+
+def _extract_json_from_text(text: str) -> str:
+    """Remove markdown ```json ... ``` e extrai apenas o JSON."""
+    text = text.strip()
+    if text.startswith("```"):
+        lines = text.split("\n")
+        lines = lines[1:] if lines[0].startswith("```") else lines
+        lines = lines[:-1] if lines and lines[-1].startswith("```") else lines
+        text = "\n".join(lines).strip()
+    start, end = text.find("{"), text.rfind("}") + 1
+    return text[start:end] if start != -1 and end > start else text
+
+
+def _try_parse_ir(text: str) -> tuple:
+    """Tenta parsear e validar a IR. Retorna (ir_dict, True) ou (None, False)."""
+    try:
+        ir_dict = json.loads(_extract_json_from_text(text))
+        valid, errs = validate_ir(ir_dict)
+        if valid:
+            return ir_dict, True
+        logger.warning("[AI Engine] IR invalida estruturalmente: %s", errs)
+    except json.JSONDecodeError as e:
+        logger.warning("[AI Engine] JSON invalido na resposta: %s", e)
+    return None, False
+
+async def _call_gemini(prompt: str) -> "str | None":
+    """Chama a Google Gemini API via REST. Retorna texto ou None."""
+    if not GEMINI_API_KEY:
+        return None
+    url = (
+        f"https://generativelanguage.googleapis.com/v1beta/models/"
+        f"{GEMINI_MODEL}:generateContent?key={GEMINI_API_KEY}"
+    )
+    body = {
+        "contents": [{"parts": [{"text": f"{SYSTEM_PROMPT}\n\nIntencao Humana: {prompt}"}]}],
+        "generationConfig": {"temperature": 0.1, "maxOutputTokens": 2048},
     }
-    
+    data = json.dumps(body).encode("utf-8")
+    req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"}, method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            result = json.loads(resp.read().decode("utf-8"))
+            return result["candidates"][0]["content"]["parts"][0]["text"]
+    except Exception as e:
+        logger.warning("[AI Engine] Gemini API falhou: %s: %s", type(e).__name__, e)
+        return None
+
+
+async def _call_ollama(prompt: str, model_name: str) -> "str | None":
+    """Chama o Ollama local. Retorna texto ou None."""
+    payload = {"model": model_name, "prompt": f"{SYSTEM_PROMPT}\n\nIntencao Humana: {prompt}", "stream": False}
     data = json.dumps(payload).encode("utf-8")
     req = urllib.request.Request(OLLAMA_URL, data=data, headers={"Content-Type": "application/json"})
-    
     try:
-        # Define um timeout curto para não travar o backend esperando a IA local
-        with urllib.request.urlopen(req, timeout=OLLAMA_TIMEOUT) as response:
-            res_data = json.loads(response.read().decode("utf-8"))
-            text = res_data.get("response", "").strip()
-            
-            # Limpa qualquer formatação markdown acidental ```json ... ```
-            if text.startswith("```"):
-                lines = text.split("\n")
-                if lines[0].startswith("```"):
-                    lines = lines[1:]
-                if lines[-1].startswith("```"):
-                    lines = lines[:-1]
-                text = "\n".join(lines).strip()
-                
-            ir_dict = json.loads(text)
-            
-            # Valida estruturalmente
-            valid, errs = validate_ir(ir_dict)
-            if valid:
-                return ir_dict, False
-            else:
-                logger.warning("[AI Engine] IA gerou IR com estrutura inválida: %s. Ativando fallback mock.", errs)
+        with urllib.request.urlopen(req, timeout=OLLAMA_TIMEOUT) as resp:
+            return json.loads(resp.read().decode("utf-8")).get("response", "").strip()
     except urllib.error.URLError as e:
-        logger.warning("[AI Engine] Ollama inacessível em %s: %s. Ativando fallback mock.", OLLAMA_URL, e.reason)
-    except json.JSONDecodeError as e:
-        logger.warning("[AI Engine] Resposta da IA não é JSON válido: %s. Ativando fallback mock.", e)
+        logger.warning("[AI Engine] Ollama inacessivel: %s", e.reason)
     except Exception as e:
-        logger.warning("[AI Engine] Erro inesperado ao chamar Ollama (%s: %s). Ativando fallback mock.", type(e).__name__, e)
-        
+        logger.warning("[AI Engine] Ollama erro: %s: %s", type(e).__name__, e)
+    return None
+
+
+async def generate_ir_from_intent(
+    prompt: str,
+    model_name: str = DEFAULT_MODEL
+) -> Tuple[Dict[str, Any], bool]:
+    """
+    Gera IR a partir de intencao em linguagem natural.
+    Prioridade: Gemini API (prod) -> Ollama (dev) -> Mock (fallback).
+    Retorna (ir_dict, is_mock).
+    """
+    if GEMINI_API_KEY:
+        text = await _call_gemini(prompt)
+        if text:
+            ir_dict, ok = _try_parse_ir(text)
+            if ok:
+                return ir_dict, False
+
+    if not PRODUCTION_MODE:
+        text = await _call_ollama(prompt, model_name)
+        if text:
+            ir_dict, ok = _try_parse_ir(text)
+            if ok:
+                return ir_dict, False
+
+    logger.info("[AI Engine] Usando mock IR para: %.60s", prompt)
     return generate_mock_ir(prompt), True

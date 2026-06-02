@@ -13,6 +13,7 @@ from imortal.config import (
     MAX_BODY_SIZE,
     MAX_CONCURRENT_PIPELINES,
     FUZZ_RUNS, FUZZ_LOOP_ITERATIONS,
+    PRODUCTION_MODE,
     setup_logging,
 )
 from imortal.ir import validate_ir, get_default_ir
@@ -68,16 +69,20 @@ class IMORTALRequestHandler(BaseHTTPRequestHandler):
     # ─── CORS Helpers ─────────────────────────────────────────────────────────
 
     def _add_cors_headers(self):
-        """Adiciona headers CORS restritos à origem solicitante, se permitida."""
+        """Adiciona headers CORS. Em produção aceita qualquer origem."""
         origin = self.headers.get("Origin", "")
-        if origin in ALLOWED_ORIGINS:
+        if "*" in ALLOWED_ORIGINS or PRODUCTION_MODE:
+            self.send_header("Access-Control-Allow-Origin", "*")
+        elif origin in ALLOWED_ORIGINS:
             self.send_header("Access-Control-Allow-Origin", origin)
-        elif not origin:
-            # Requisições diretas (sem Origin) — permite apenas para GET de arquivos estáticos
+        else:
             self.send_header("Access-Control-Allow-Origin", f"http://{HOST}:{PORT}")
-        # Se Origin não for permitida, não envia o header → browser bloqueia
         self.send_header("Access-Control-Allow-Methods", "POST, GET, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        # Headers de segurança HTTP para prodúção
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
 
     def send_json(self, data: Any, status_code: int = 200):
         body = json.dumps(data).encode("utf-8")

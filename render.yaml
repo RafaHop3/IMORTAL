@@ -1,0 +1,37 @@
+# render.yaml — Configuração de Deploy no Render
+# Documentação: https://render.com/docs/yaml-spec
+
+services:
+  - type: web
+    name: imortal
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free        # Plano gratuito — dorme após 15min sem uso, acorda em ~30s
+
+    # Região mais próxima do Brasil
+    region: oregon    # us-west (Render não tem São Paulo ainda)
+
+    # Variáveis de ambiente — GEMINI_API_KEY deve ser adicionada no painel do Render
+    envVars:
+      - key: PRODUCTION_MODE
+        value: "true"
+      - key: IMORTAL_LOG_LEVEL
+        value: "INFO"
+      - key: IMORTAL_HOST
+        value: "0.0.0.0"
+      - key: Z3_TIMEOUT_MS
+        value: "8000"       # Timeout maior em cloud (CPU compartilhada)
+      - key: FUZZ_RUNS
+        value: "50"          # Reduzido para economizar CPU no free tier
+      - key: OLLAMA_TIMEOUT
+        value: "2.0"         # Ollama não disponível em cloud — falha rápido
+      - key: GEMINI_MODEL
+        value: "gemini-2.0-flash"
+      # GEMINI_API_KEY: adicione manualmente no painel do Render como Secret
+      # Nunca coloque a API key aqui!
+
+    # Healthcheck
+    healthCheckPath: /api/default
+
+    # Auto-deploy quando há push no branch main/master
+    autoDeploy: true
