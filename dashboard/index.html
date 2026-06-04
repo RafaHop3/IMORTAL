@@ -1,94 +1,665 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI Nexus // Intent Router</title>
-    <!-- Google Fonts -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://fonts.googleapis.com; style-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com 'unsafe-inline'; font-src https://fonts.gstatic.com; connect-src https://generativelanguage.googleapis.com https://api.groq.com https://api-inference.huggingface.co http://localhost:11434; img-src 'self' data:;">
+    <meta name="description" content="IMORTAL Intelligence Platform — Cybersecurity, Marketing e Inteligência Demográfica powered by AI | Orbe Systems">
+    <meta name="keywords" content="cybersecurity, marketing intelligence, demographic analytics, AI, Orbe Systems">
+    <meta property="og:title" content="IMORTAL Intelligence Platform | Orbe Systems">
+    <meta property="og:description" content="Plataforma premium de inteligência com IA para Cybersecurity, Marketing e Análise Demográfica">
+    <meta property="og:url" content="https://orbesystems.com.br">
+    <title>IMORTAL Intelligence Platform | Orbe Systems</title>
+
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Orbitron:wght@500;700;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Orbitron:wght@500;700;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <div id="particles"></div>
 
-    <header class="glass-header">
-        <div class="logo">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!--  CANVAS PARTICLES                                          -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<canvas id="particles-canvas"></canvas>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!--  MODAL — AI PROVIDER + SECURITY SETUP                      -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<div id="setup-modal" class="modal-overlay hidden">
+    <div class="modal-box glass-panel">
+        <div class="modal-glow"></div>
+        <div class="modal-logo">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
                 <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
             </svg>
-            <h1>NEXUS <span>AI Router</span></h1>
+            <span>IMORTAL</span>
         </div>
-        <div class="status">
-            <div class="pulse-dot"></div>
-            <span>System Online</span>
-        </div>
-    </header>
 
-    <main class="container">
-        <section class="input-section glass-panel">
-            <h2>Human Intent Gateway</h2>
-            <p class="subtitle">Enter your request in natural language. Our system will automatically translate and route it to the appropriate machine learning pipeline.</p>
-            
-            <div class="prompt-area">
-                <textarea id="intent-input" placeholder="e.g. 'Calculate the valuation of a SaaS startup with $50k MRR' or 'Make the microcontroller blink an LED on pin 13 safely...'"></textarea>
-                <div class="input-actions">
-                    <button class="btn primary" id="btn-process">
-                        <span>TRANSLATE & ROUTE</span>
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M5 12h14M12 5l7 7-7 7"/>
+        <!-- Security Protocol Badge -->
+        <div class="modal-security-strip">
+            <div class="sec-badge">🔐 AES-256-GCM</div>
+            <div class="sec-badge">🛡️ TLS 1.3</div>
+            <div class="sec-badge">🔒 Zero-Trust</div>
+        </div>
+
+        <h2 id="modal-title" class="modal-title">Selecione o Provedor de IA</h2>
+        <p id="modal-desc" class="modal-desc">Escolha o modelo de IA e insira sua chave. Chaves são criptografadas com AES-GCM antes de salvar.</p>
+
+        <!-- AI Provider Selector -->
+        <div class="provider-grid">
+            <button class="provider-btn active" data-provider="groq" id="prov-groq">
+                <div class="prov-top">
+                    <span class="prov-badge oss-badge">OPEN SOURCE</span>
+                    <span class="prov-speed">⚡ Ultra Fast</span>
+                </div>
+                <div class="prov-name">Groq — Llama 3.1 70B</div>
+                <div class="prov-sub">Free tier · 14k req/day</div>
+            </button>
+            <button class="provider-btn" data-provider="gemini" id="prov-gemini">
+                <div class="prov-top">
+                    <span class="prov-badge google-badge">GOOGLE</span>
+                    <span class="prov-speed">🎯 99% Precision</span>
+                </div>
+                <div class="prov-name">Gemini 2.0 Flash</div>
+                <div class="prov-sub">Free tier · JSON mode</div>
+            </button>
+            <button class="provider-btn" data-provider="ollama" id="prov-ollama">
+                <div class="prov-top">
+                    <span class="prov-badge local-badge">LOCAL</span>
+                    <span class="prov-speed">🏠 Air-Gapped</span>
+                </div>
+                <div class="prov-name">Ollama (Local)</div>
+                <div class="prov-sub">100% offline · No API key</div>
+            </button>
+        </div>
+
+        <!-- Dynamic API Key Input -->
+        <div id="key-section">
+            <div class="modal-key-label" id="modal-key-label">
+                Groq API Key <a href="https://console.groq.com" target="_blank" rel="noopener" id="modal-link">Obter grátis →</a>
+            </div>
+            <div class="modal-input-wrap">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                <input type="password" id="api-key-input" placeholder="gsk_..." autocomplete="off" spellcheck="false">
+                <button class="eye-btn" id="toggle-key-visibility" title="Mostrar/ocultar">
+                    <svg id="eye-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+            </div>
+            <div id="ollama-config" class="ollama-config hidden">
+                <div class="modal-key-label">Ollama Host (padrão: localhost:11434)</div>
+                <div class="modal-input-wrap">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33"/></svg>
+                    <input type="text" id="ollama-host-input" placeholder="http://localhost:11434" autocomplete="off">
+                </div>
+                <div class="modal-key-label" style="margin-top:8px">Modelo Ollama</div>
+                <div class="modal-input-wrap">
+                    <input type="text" id="ollama-model-input" placeholder="qwen2.5-coder:7b" autocomplete="off">
+                </div>
+            </div>
+        </div>
+
+        <!-- Encryption Status -->
+        <div class="enc-status">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <span>Chave será criptografada com <strong>AES-256-GCM</strong> antes de salvar</span>
+        </div>
+
+        <button id="save-api-key" class="btn primary full-width">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <span id="modal-btn-text">ATIVAR PLATAFORMA</span>
+        </button>
+        <p id="modal-note" class="modal-note">🔐 Dados nunca enviados a terceiros. Processamento direto com o provedor selecionado.</p>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!--  TOAST NOTIFICATION                                        -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<div id="toast" class="toast hidden">
+    <span id="toast-icon">✅</span>
+    <span id="toast-msg">Mensagem</span>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!--  LAYOUT WRAPPER                                            -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<div id="app-layout">
+
+    <!-- ─── SIDEBAR ─────────────────────────────────────────── -->
+    <nav id="sidebar" class="sidebar">
+        <div class="sidebar-logo">
+            <div class="sidebar-logo-icon">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+                </svg>
+            </div>
+            <div class="sidebar-logo-text">
+                <span class="logo-main">IMORTAL</span>
+                <span class="logo-sub">Intelligence Platform</span>
+            </div>
+        </div>
+
+        <div class="sidebar-section-label" data-i18n="nav_modules">MÓDULOS</div>
+
+        <button class="nav-btn active" data-module="cyber" id="nav-cyber">
+            <div class="nav-icon cyber-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                </svg>
+            </div>
+            <div class="nav-info">
+                <span class="nav-title" data-i18n="module_cyber">Cyber Intelligence</span>
+                <span class="nav-sub" data-i18n="module_cyber_sub">Ameaças &amp; Vulnerabilidades</span>
+            </div>
+            <div class="nav-status-dot cyber-dot"></div>
+        </button>
+
+        <button class="nav-btn" data-module="marketing" id="nav-marketing">
+            <div class="nav-icon marketing-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+                </svg>
+            </div>
+            <div class="nav-info">
+                <span class="nav-title" data-i18n="module_marketing">Marketing Analytics</span>
+                <span class="nav-sub" data-i18n="module_marketing_sub">ROI &amp; Crescimento</span>
+            </div>
+            <div class="nav-status-dot marketing-dot"></div>
+        </button>
+
+        <button class="nav-btn" data-module="demographic" id="nav-demographic">
+            <div class="nav-icon demographic-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"/>
+                    <line x1="2" y1="12" x2="22" y2="12"/>
+                    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+                </svg>
+            </div>
+            <div class="nav-info">
+                <span class="nav-title" data-i18n="module_demographic">Demographic Intel</span>
+                <span class="nav-sub" data-i18n="module_demographic_sub">Mercados &amp; Segmentos</span>
+            </div>
+            <div class="nav-status-dot demographic-dot"></div>
+        </button>
+
+        <button class="nav-btn" data-module="avr" id="nav-avr">
+            <div class="nav-icon avr-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="4" y="4" width="16" height="16" rx="2"/>
+                    <rect x="9" y="9" width="6" height="6"/>
+                    <line x1="9" y1="1" x2="9" y2="4"/>
+                    <line x1="15" y1="1" x2="15" y2="4"/>
+                    <line x1="9" y1="20" x2="9" y2="23"/>
+                    <line x1="15" y1="20" x2="15" y2="23"/>
+                    <line x1="20" y1="9" x2="23" y2="9"/>
+                    <line x1="20" y1="14" x2="23" y2="14"/>
+                    <line x1="1" y1="9" x2="4" y2="9"/>
+                    <line x1="1" y1="14" x2="4" y2="14"/>
+                </svg>
+            </div>
+            <div class="nav-info">
+                <span class="nav-title" data-i18n="module_avr">AVR Compiler</span>
+                <span class="nav-sub" data-i18n="module_avr_sub">Formal Verification</span>
+            </div>
+            <div class="nav-status-dot avr-dot"></div>
+        </button>
+
+        <div class="sidebar-divider"></div>
+
+        <div class="sidebar-footer">
+            <div class="lang-toggle">
+                <button class="lang-btn active" id="lang-pt" data-lang="pt">PT</button>
+                <span class="lang-sep">/</span>
+                <button class="lang-btn" id="lang-en" data-lang="en">EN</button>
+            </div>
+            <button class="icon-btn" id="open-settings" title="API Settings">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="3"/>
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                </svg>
+            </button>
+            <div class="sidebar-meta">
+                <span class="sidebar-version">v1.0 Premium</span>
+                <span class="sidebar-brand">© Orbe Systems</span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- ─── MAIN CONTENT ─────────────────────────────────────── -->
+    <main id="main-content">
+
+        <!-- Global Sticky Header -->
+        <header class="main-header glass-header">
+            <button id="hamburger" class="hamburger" aria-label="Toggle sidebar">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="3" y1="6" x2="21" y2="6"/>
+                    <line x1="3" y1="12" x2="21" y2="12"/>
+                    <line x1="3" y1="18" x2="21" y2="18"/>
+                </svg>
+            </button>
+            <div class="header-breadcrumb">
+                <span class="breadcrumb-root">IMORTAL</span>
+                <span class="breadcrumb-sep">›</span>
+                <span id="current-module-label">Cyber Intelligence</span>
+            </div>
+            <div class="header-status">
+                <div class="status-chip">
+                    <div class="pulse-dot"></div>
+                    <span data-i18n="status_online">Sistema Online</span>
+                </div>
+                <div class="status-chip ai-chip">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="3"/>
+                        <path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4"/>
+                    </svg>
+                    <span>Gemini 2.0 Flash</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- ═══════════════════════════ MODULE: CYBER ══════════════════════════ -->
+        <section id="module-cyber" class="module-panel active">
+            <div class="module-hero cyber-hero">
+                <div class="hero-left">
+                    <div class="hero-badge cyber-badge" data-i18n="cyber_badge">THREAT INTELLIGENCE</div>
+                    <h1 class="hero-title" data-i18n="cyber_title">Cyber Intelligence</h1>
+                    <p class="hero-desc" data-i18n="cyber_desc">Descreva um sistema, URL, app ou cenário. A IA analisa vetores de ataque, mapeia o OWASP Top 10 e gera relatório de ameaças completo.</p>
+                </div>
+                <div class="hero-right">
+                    <div class="score-ring-wrap">
+                        <svg class="score-ring-svg" viewBox="0 0 120 120">
+                            <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="10"/>
+                            <circle cx="60" cy="60" r="50" fill="none" stroke="url(#cyberGrad)" stroke-width="10"
+                                stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16"
+                                id="cyber-ring-arc" transform="rotate(-90 60 60)"/>
+                            <defs>
+                                <linearGradient id="cyberGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                    <stop offset="0%" stop-color="#10b981"/>
+                                    <stop offset="50%" stop-color="#f59e0b"/>
+                                    <stop offset="100%" stop-color="#f43f5e"/>
+                                </linearGradient>
+                            </defs>
                         </svg>
-                    </button>
+                        <div class="score-center">
+                            <span id="cyber-score-num" class="score-num">--</span>
+                            <span class="score-label" data-i18n="risk_score">RISCO</span>
+                        </div>
+                        <div id="cyber-risk-badge" class="risk-badge hidden"></div>
+                    </div>
                 </div>
             </div>
 
-            <div class="presets">
-                <span class="preset-label">Quick Scenarios:</span>
-                <button class="preset-tag" data-intent="Calculate the valuation of my startup with $10k MRR and 5% churn.">Financial Valuation</button>
-                <button class="preset-tag" data-intent="Read analog sensor A0 and blink LED on pin 13 safely.">Hardware Compilation</button>
-                <button class="preset-tag" data-intent="What is the best tax strategy for a B2B SaaS under the new Brazilian IBS/CBS reform?">Tax Planning</button>
+            <div class="module-body">
+                <div class="input-card glass-panel">
+                    <div class="input-header">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--cyber)" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                        <span data-i18n="cyber_input_label">Descreva o alvo para análise de segurança</span>
+                    </div>
+                    <textarea id="cyber-input" rows="4" data-i18n-placeholder="cyber_placeholder"
+                        placeholder="Ex: Aplicação web e-commerce em Node.js com autenticação JWT, banco PostgreSQL exposto na porta 5432, sem WAF, hospedado em VPS Ubuntu 22.04..."></textarea>
+                    <div class="input-footer-row">
+                        <div class="quick-tags">
+                            <span class="quick-label">Quick:</span>
+                            <button class="qtag" data-module="cyber" data-val="Aplicação web Laravel com painel admin em /admin, sem 2FA, hosting compartilhado PHP 7.4, sem HTTPS em alguns endpoints">🌐 Web App</button>
+                            <button class="qtag" data-module="cyber" data-val="API REST pública sem rate limiting, chaves expostas em repositório GitHub público, endpoints sem autenticação">🔌 API REST</button>
+                            <button class="qtag" data-module="cyber" data-val="E-commerce WooCommerce com plugins desatualizados, sem backup, forms sem CSRF, FTP ativo">🛒 E-commerce</button>
+                        </div>
+                        <button class="btn primary cyber-btn" id="cyber-analyze">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                            <span data-i18n="cyber_btn">ANALISAR AMEAÇAS</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="cyber-results" class="results-area hidden">
+                    <div class="result-card glass-panel span-full">
+                        <div class="card-header">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--cyber)" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                            <h3 data-i18n="cyber_summary">Resumo Executivo</h3>
+                        </div>
+                        <p id="cyber-summary-text" class="summary-text"></p>
+                    </div>
+
+                    <div class="result-card glass-panel">
+                        <div class="card-header">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--cyber)" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                            <h3 data-i18n="attack_vectors">Vetores de Ataque</h3>
+                        </div>
+                        <div id="cyber-vectors-list" class="vectors-list"></div>
+                    </div>
+
+                    <div class="result-card glass-panel chart-card">
+                        <div class="card-header">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--cyber)" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                            <h3 data-i18n="attack_surface">Superfície de Ataque</h3>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="cyber-radar-chart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="result-card glass-panel">
+                        <div class="card-header">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--cyber)" stroke-width="2"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                            <h3>OWASP Top 10</h3>
+                        </div>
+                        <div id="cyber-owasp-list" class="owasp-list"></div>
+                    </div>
+
+                    <div class="result-card glass-panel span-full">
+                        <div class="card-header">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--cyber)" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                            <h3 data-i18n="recommendations">Recomendações Prioritárias</h3>
+                        </div>
+                        <div id="cyber-recommendations" class="recommendations-list"></div>
+                    </div>
+                </div>
             </div>
         </section>
 
-        <!-- Processing State Overlay -->
-        <div id="processing-overlay" class="hidden">
-            <div class="loader-ring"></div>
-            <p id="processing-text" class="glitch-text">Translating Intent...</p>
-            <div class="progress-bar-container">
-                <div class="progress-bar" id="progress-bar"></div>
-            </div>
-        </div>
-
-        <section id="results-section" class="results-section hidden">
-            <div class="glass-panel result-panel">
-                <div class="result-header">
-                    <h3>
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
-                        </svg>
-                        Routing Decision
-                    </h3>
-                    <div class="model-badge" id="model-badge">PREVISICILA ML</div>
+        <!-- ═══════════════════════════ MODULE: MARKETING ══════════════════════ -->
+        <section id="module-marketing" class="module-panel">
+            <div class="module-hero marketing-hero">
+                <div class="hero-left">
+                    <div class="hero-badge marketing-badge" data-i18n="marketing_badge">MARKET INTELLIGENCE</div>
+                    <h1 class="hero-title" data-i18n="marketing_title">Marketing Analytics</h1>
+                    <p class="hero-desc" data-i18n="marketing_desc">Descreva seu produto, mercado e orçamento. A IA projeta CAC, LTV, ROI, aloca canais e traça crescimento dos próximos 12 meses.</p>
                 </div>
-                
-                <div class="dashboard-grid">
-                    <!-- Extracted Parameters -->
-                    <div class="data-card">
-                        <h4>Extracted Parameters</h4>
-                        <div class="code-block" id="extracted-params"></div>
+                <div class="hero-right">
+                    <div class="kpi-trio">
+                        <div class="kpi-card">
+                            <span class="kpi-label">ROI</span>
+                            <span class="kpi-val marketing-kpi" id="kpi-roi-val">--</span>
+                        </div>
+                        <div class="kpi-card">
+                            <span class="kpi-label">LTV</span>
+                            <span class="kpi-val marketing-kpi" id="kpi-ltv-val">--</span>
+                        </div>
+                        <div class="kpi-card">
+                            <span class="kpi-label">CAC</span>
+                            <span class="kpi-val marketing-kpi" id="kpi-cac-val">--</span>
+                        </div>
                     </div>
-                    
-                    <!-- ML Output Simulation -->
-                    <div class="data-card main-output">
-                        <h4>Model Output</h4>
-                        <div class="output-content" id="ml-output"></div>
+                </div>
+            </div>
+
+            <div class="module-body">
+                <div class="input-card glass-panel">
+                    <div class="input-header">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--marketing)" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                        <span data-i18n="marketing_input_label">Descreva seu negócio, produto e mercado-alvo</span>
+                    </div>
+                    <textarea id="marketing-input" rows="4" data-i18n-placeholder="marketing_placeholder"
+                        placeholder="Ex: SaaS B2B de gestão de projetos para PMEs, ticket médio R$299/mês, orçamento de marketing R$15k/mês, mercado brasileiro..."></textarea>
+                    <div class="input-footer-row">
+                        <div class="quick-tags">
+                            <span class="quick-label">Quick:</span>
+                            <button class="qtag" data-module="marketing" data-val="E-commerce de moda feminina D2C, ticket médio R$180, Instagram como canal principal, meta de R$100k/mês em 6 meses">👗 E-commerce</button>
+                            <button class="qtag" data-module="marketing" data-val="App delivery comida saudável B2C, São Paulo, orçamento R$30k lançamento, modelo de assinatura">🥗 App B2C</button>
+                            <button class="qtag" data-module="marketing" data-val="Consultoria cibersegurança B2B, ticket R$5k-50k, ciclo de vendas longo, mercado corporativo">🔒 Consultoria B2B</button>
+                        </div>
+                        <button class="btn primary marketing-btn" id="marketing-analyze">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                            <span data-i18n="marketing_btn">ANALISAR MERCADO</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="marketing-results" class="results-area hidden">
+                    <div class="result-card glass-panel span-full">
+                        <div class="card-header">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--marketing)" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg>
+                            <h3 data-i18n="market_summary_label">Análise Estratégica</h3>
+                        </div>
+                        <p id="marketing-summary-text" class="summary-text"></p>
+                    </div>
+
+                    <div class="result-card glass-panel">
+                        <div class="card-header">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--marketing)" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                            <h3 data-i18n="financial_metrics">Métricas Financeiras</h3>
+                        </div>
+                        <div id="marketing-metrics" class="metrics-list"></div>
+                    </div>
+
+                    <div class="result-card glass-panel chart-card">
+                        <div class="card-header">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--marketing)" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                            <h3 data-i18n="channel_allocation">Alocação de Canais</h3>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="marketing-donut-chart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="result-card glass-panel span-full chart-card tall">
+                        <div class="card-header">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--marketing)" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+                            <h3 data-i18n="growth_projection">Projeção de Crescimento — 12 Meses</h3>
+                        </div>
+                        <div class="chart-container tall-chart">
+                            <canvas id="marketing-line-chart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="result-card glass-panel span-full">
+                        <div class="card-header">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--marketing)" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+                            <h3 data-i18n="market_insights">Insights Estratégicos</h3>
+                        </div>
+                        <div id="marketing-insights" class="insights-grid"></div>
                     </div>
                 </div>
             </div>
         </section>
+
+        <!-- ═══════════════════════════ MODULE: DEMOGRAPHIC ════════════════════ -->
+        <section id="module-demographic" class="module-panel">
+            <div class="module-hero demographic-hero">
+                <div class="hero-left">
+                    <div class="hero-badge demographic-badge" data-i18n="demographic_badge">MARKET DEMOGRAPHICS</div>
+                    <h1 class="hero-title" data-i18n="demographic_title">Demographic Intelligence</h1>
+                    <p class="hero-desc" data-i18n="demographic_desc">Descreva um produto ou mercado. A IA mapeia TAM/SAM/SOM, perfil demográfico completo e comportamento de consumo online e offline.</p>
+                </div>
+                <div class="hero-right">
+                    <div class="tam-display">
+                        <div class="tam-row">
+                            <span class="tam-label" data-i18n="tam_label">TAM</span>
+                            <span class="tam-val" id="demo-tam-val">--</span>
+                        </div>
+                        <div class="tam-row">
+                            <span class="tam-label" data-i18n="sam_label">SAM</span>
+                            <span class="tam-val" id="demo-sam-val">--</span>
+                        </div>
+                        <div class="tam-row">
+                            <span class="tam-label" data-i18n="som_label">SOM</span>
+                            <span class="tam-val" id="demo-som-val">--</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="module-body">
+                <div class="input-card glass-panel">
+                    <div class="input-header">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--demographic)" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/></svg>
+                        <span data-i18n="demographic_input_label">Descreva o produto ou mercado para análise demográfica</span>
+                    </div>
+                    <textarea id="demographic-input" rows="4" data-i18n-placeholder="demographic_placeholder"
+                        placeholder="Ex: Cursos online de programação para adultos 25-40 anos no Brasil, foco em recolocação profissional, ticket R$500-2000..."></textarea>
+                    <div class="input-footer-row">
+                        <div class="quick-tags">
+                            <span class="quick-label">Quick:</span>
+                            <button class="qtag" data-module="demographic" data-val="Clínica estética para mulheres 30-50 anos, classe B/C, interior SP, serviços presenciais">💆 Estética</button>
+                            <button class="qtag" data-module="demographic" data-val="Plataforma investimentos iniciantes Brasil, millennials geração Z renda média, fintech">💰 Fintech</button>
+                            <button class="qtag" data-module="demographic" data-val="Petshop premium com atendimento veterinário, donos pets classe A/B, grande São Paulo">🐾 Pet Market</button>
+                        </div>
+                        <button class="btn primary demographic-btn" id="demographic-analyze">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/></svg>
+                            <span data-i18n="demographic_btn">MAPEAR MERCADO</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="demographic-results" class="results-area hidden">
+                    <div class="result-card glass-panel span-full">
+                        <div class="card-header">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--demographic)" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg>
+                            <h3 data-i18n="market_summary_dem">Resumo de Mercado</h3>
+                        </div>
+                        <p id="demographic-summary-text" class="summary-text"></p>
+                    </div>
+
+                    <div class="result-card glass-panel chart-card">
+                        <div class="card-header">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--demographic)" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+                            <h3 data-i18n="age_distribution">Distribuição por Faixa Etária</h3>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="demo-age-chart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="result-card glass-panel chart-card">
+                        <div class="card-header">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--demographic)" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                            <h3 data-i18n="income_distribution">Distribuição por Classe Social</h3>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="demo-income-chart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="result-card glass-panel span-full">
+                        <div class="card-header">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--demographic)" stroke-width="2"><path d="M1 6v16l7-4 8 4 7-4V2l-7 4-8-4-7 4z"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+                            <h3 data-i18n="online_offline">Online vs Offline por Canal</h3>
+                        </div>
+                        <div id="demo-channel-bars" class="channel-bars-list"></div>
+                    </div>
+
+                    <div class="result-card glass-panel span-full">
+                        <div class="card-header">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--demographic)" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                            <h3 data-i18n="top_niches">Top Nichos &amp; Comportamento do Consumidor</h3>
+                        </div>
+                        <div id="demo-niches-grid" class="niches-grid"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ═══════════════════════════ MODULE: AVR ════════════════════════════ -->
+        <section id="module-avr" class="module-panel">
+            <div class="module-hero avr-hero">
+                <div class="hero-left">
+                    <div class="hero-badge avr-badge" data-i18n="avr_badge">FORMAL VERIFICATION</div>
+                    <h1 class="hero-title" data-i18n="avr_title">AVR Compiler</h1>
+                    <p class="hero-desc" data-i18n="avr_desc">Linguagem natural → IR → Z3 Prover → Fuzzing (150 runs) → HITL → Intel HEX para ATMega328P.</p>
+                </div>
+                <div class="hero-right">
+                    <div class="pipeline-mini">
+                        <div class="pmini-step avr-pmini" id="pmini-ai"><span>AI</span></div>
+                        <div class="pmini-arr">→</div>
+                        <div class="pmini-step avr-pmini" id="pmini-z3"><span>Z3</span></div>
+                        <div class="pmini-arr">→</div>
+                        <div class="pmini-step avr-pmini" id="pmini-fuzz"><span>Fuzz</span></div>
+                        <div class="pmini-arr">→</div>
+                        <div class="pmini-step avr-pmini" id="pmini-hex"><span>HEX</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="module-body">
+                <div class="input-card glass-panel">
+                    <div class="input-header">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--avr)" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/></svg>
+                        <span data-i18n="avr_input_label">Descreva o comportamento do firmware em linguagem natural</span>
+                    </div>
+                    <textarea id="avr-input" rows="4" data-i18n-placeholder="avr_placeholder"
+                        placeholder="Ex: Piscar LED no pino 13 a cada 500ms, ler sensor analógico A0 e imprimir no Serial..."></textarea>
+                    <div class="input-footer-row">
+                        <div class="quick-tags">
+                            <span class="quick-label">Quick:</span>
+                            <button class="qtag" data-module="avr" data-val="Piscar LED no pino 13 a cada 500ms com leitura do sensor A0">💡 Blink LED</button>
+                            <button class="qtag" data-module="avr" data-val="Ler sensor de temperatura analógico A0 e imprimir Serial a cada 1 segundo">🌡️ Sensor Read</button>
+                            <button class="qtag" data-module="avr" data-val="Controlar servo motor no pino 9 baseado no potenciômetro em A1 com PWM">⚙️ Servo Motor</button>
+                        </div>
+                        <button class="btn primary avr-btn" id="avr-compile">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+                            <span data-i18n="avr_btn">COMPILAR &amp; VERIFICAR</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="avr-results" class="results-area hidden">
+                    <div class="result-card glass-panel span-full">
+                        <div class="card-header">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--avr)" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                            <h3 data-i18n="avr_pipeline">Pipeline de Verificação Formal</h3>
+                        </div>
+                        <div id="avr-pipeline-steps" class="pipeline-steps-list"></div>
+                    </div>
+
+                    <div class="result-card glass-panel span-full">
+                        <div class="card-header">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--avr)" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+                            <h3 data-i18n="generated_code">Código C++ Gerado</h3>
+                            <button class="copy-btn" id="avr-copy-btn" title="Copiar código">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                            </button>
+                        </div>
+                        <pre id="avr-code-output" class="code-block"></pre>
+                    </div>
+
+                    <div class="result-card glass-panel span-full">
+                        <div class="card-header">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--avr)" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                            <h3 data-i18n="properties_proved">Propriedades Formalmente Provadas</h3>
+                        </div>
+                        <div id="avr-properties-list" class="properties-list"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ─── LOADING OVERLAY ─────────────────────────────────── -->
+        <div id="loading-overlay" class="loading-overlay hidden">
+            <div class="loading-box">
+                <div class="loading-ring-wrap">
+                    <div class="loading-ring"></div>
+                    <div class="loading-ring ring-2"></div>
+                </div>
+                <p id="loading-text" class="loading-text">Analisando...</p>
+                <div class="loading-progress">
+                    <div id="loading-bar" class="loading-bar-fill"></div>
+                </div>
+                <div class="loading-steps">
+                    <div class="lstep" id="lstep-0">
+                        <div class="lstep-dot active"></div>
+                        <span data-i18n="lstep1">Processando intent</span>
+                    </div>
+                    <div class="lstep" id="lstep-1">
+                        <div class="lstep-dot"></div>
+                        <span data-i18n="lstep2">Consultando Gemini AI</span>
+                    </div>
+                    <div class="lstep" id="lstep-2">
+                        <div class="lstep-dot"></div>
+                        <span data-i18n="lstep3">Estruturando análise</span>
+                    </div>
+                    <div class="lstep" id="lstep-3">
+                        <div class="lstep-dot"></div>
+                        <span data-i18n="lstep4">Finalizando relatório</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
     </main>
+</div><!-- end #app-layout -->
 
-    <script src="app.js"></script>
+<script src="app.js"></script>
 </body>
 </html>

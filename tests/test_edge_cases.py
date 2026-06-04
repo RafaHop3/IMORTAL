@@ -344,3 +344,186 @@ class TestRateLimiting:
         rejected_count = sum(1 for r in results if not r)
         assert acquired_count <= 2, f"Semáforo permitiu {acquired_count} aquisições (limite: 2)"
         assert rejected_count >= 1, "Pelo menos uma tentativa deveria ter sido rejeitada"
+
+
+# ─── Grupo 8: Faturamento e Admin API ────────────────────────────────────────
+
+class TestBillingAndAdminAPI:
+    @pytest.fixture(scope="class", autouse=True)
+    def setup_server(self):
+        """Inicia o servidor HTTP em uma porta efêmera para testes de integração de API."""
+        from http.server import HTTPServer
+        from imortal.server import IMORTALRequestHandler
+        
+        server = HTTPServer(("127.0.0.1", 0), IMORTALRequestHandler)
+        port = server.server_address[1]
+        
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        
+        yield port
+        
+        server.shutdown()
+        server.server_close()
+
+    def test_stripe_webhook_invalid_event(self, setup_server):
+        """Webhooks com eventos não checkout.session.completed devem ser ignorados gracefully."""
+        import urllib.request
+        import json
+        
+        port = setup_server
+        url = f"http://127.0.0.1:{port}/api/v1/webhooks/stripe"
+        data = json.dumps({"type": "some.other.event"}).encode("utf-8")
+        
+        req = urllib.request.Request(
+            url, data=data, headers={"Content-Type": "application/json"}
+        )
+        with urllib.request.urlopen(req) as response:
+            res_data = json.loads(response.read().decode("utf-8"))
+            assert response.status == 200
+            assert res_data["success"] is True
+            assert "ignora" in res_data["message"].lower()
+
+    def test_stripe_webhook_missing_email(self, setup_server):
+        """Webhooks sem email do cliente devem falhar com 400."""
+        import urllib.request
+        import urllib.error
+        import json
+        
+        port = setup_server
+        url = f"http://127.0.0.1:{port}/api/v1/webhooks/stripe"
+        data = json.dumps({
+            "type": "checkout.session.completed",
+            "data": {"object": {"id": "cs_test"}}
+        }).encode("utf-8")
+        
+        req = urllib.request.Request(
+            url, data=data, headers={"Content-Type": "application/json"}
+        )
+        with pytest.raises(urllib.error.HTTPError) as exc_info:
+            urllib.request.urlopen(req)
+        assert exc_info.value.code == 400
+        res_data = json.loads(exc_info.value.read().decode("utf-8"))
+        assert "email ausente" in res_data["error"].lower()
+
+    def test_stripe_webhook_nonexistent_user(self, setup_server):
+        """Webhooks para e-mail inexistente devem retornar 404."""
+        import urllib.request
+        import urllib.error
+        import json
+        
+        port = setup_server
+        url = f"http://127.0.0.1:{port}/api/v1/webhooks/stripe"
+        data = json.dumps({
+            "type": "checkout.session.completed",
+            "data": {
+                "object": {
+                    "id": "cs_test",
+                    "customer_details": {"email": "doesnotexist@orbesystems.com.br"}
+                }
+            }
+        }).encode("utf-8")
+        
+        req = urllib.request.Request(
+            url, data=data, headers={"Content-Type": "application/json"}
+        )
+        with pytest.raises(urllib.error.HTTPError) as exc_info:
+            urllib.request.urlopen(req)
+        assert exc_info.value.code == 404
+        res_data = json.loads(exc_info.value.read().decode("utf-8"))
+        assert "não localizado" in res_data["error"].lower()
+
+    def test_stripe_webhook_success_promotion(self, setup_server):
+        """Webhooks com e-mail cadastrado devem promover o usuário para premium e salvar no SQLite."""
+        import urllib.request
+        import json
+        import sqlite3
+        from imortal.server import DB_PATH
+        
+        # Garante que o usuário visitante existe no banco
+        conn = sqlite3.connect(DB_PATH)
+        cursor = conn.cursor()
+        cursor.execute("SELECT id FROM users WHERE email = 'visitor@orbesystems.com.br'")
+        row = cursor.fetchone()
+        if not row:
+            cursor.execute(
+                "INSERT INTO users (username, email, password_hash) VALUES ('Visitor', 'visitor@orbesystems.com.br', 'hash')"
+            )
+            user_id = cursor.lastrowid
+        else:
+            user_id = row[0]
+        conn.commit()
+        conn.close()
+        
+        port = setup_server
+        url = f"http://127.0.0.1:{port}/api/v1/webhooks/stripe"
+        data = json.dumps({
+            "type": "checkout.session.completed",
+            "data": {
+                "object": {
+                    "id": "cs_test",
+                    "customer_details": {"email": "visitor@orbesystems.com.br"}
+                }
+            }
+        }).encode("utf-8")
+        
+        req = urllib.request.Request(
+            url, data=data, headers={"Content-Type": "application/json"}
+        )
+        with urllib.request.urlopen(req) as response:
+            res_data = json.loads(response.read().decode("utf-8"))
+            assert response.status == 200
+            assert res_data["success"] is True
+            assert "sincronizado" in res_data["message"].lower()
+            
+        # Verifica se o banco local foi atualizado
+        conn = sqlite3.connect(DB_PATH)
+        cursor = conn.cursor()
+        cursor.execute("SELECT tier, status FROM subscriptions WHERE user_id = ?", (user_id,))
+        sub = cursor.fetchone()
+        conn.close()
+        assert sub is not None
+        assert sub[0] == "premium"
+        assert sub[1] == "active"
+
+    def test_admin_metrics_forbidden_without_token(self, setup_server):
+        """admin/metrics sem cabeçalho Authorization ou com token incorreto deve retornar 403."""
+        import urllib.request
+        import urllib.error
+        import json
+        
+        port = setup_server
+        url = f"http://127.0.0.1:{port}/api/admin/metrics"
+        
+        req = urllib.request.Request(url)
+        with pytest.raises(urllib.error.HTTPError) as exc_info:
+            urllib.request.urlopen(req)
+        assert exc_info.value.code == 403
+        
+        req_wrong = urllib.request.Request(
+            url, headers={"Authorization": "Bearer wrong_token"}
+        )
+        with pytest.raises(urllib.error.HTTPError) as exc_info:
+            urllib.request.urlopen(req_wrong)
+        assert exc_info.value.code == 403
+
+    def test_admin_metrics_success_with_token(self, setup_server):
+        """admin/metrics com Bearer admin_token deve retornar telemetria com status 200."""
+        import urllib.request
+        import json
+        
+        port = setup_server
+        url = f"http://127.0.0.1:{port}/api/admin/metrics"
+        
+        req = urllib.request.Request(
+            url, headers={"Authorization": "Bearer admin_token"}
+        )
+        with urllib.request.urlopen(req) as response:
+            res_data = json.loads(response.read().decode("utf-8"))
+            assert response.status == 200
+            assert res_data["system_status"] == "OPERATIONAL"
+            assert res_data["z3_engine_status"] == "ONLINE"
+            assert "metrics" in res_data
+            assert "total_users" in res_data["metrics"]
+            assert "active_premium_subscribers" in res_data["metrics"]
+

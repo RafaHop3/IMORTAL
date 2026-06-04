@@ -731,8 +731,15 @@
         </div>
     </header>
 
-    <!-- Main Workspace -->
-    <main class="main-container">
+    <div class="cyber-container" style="max-width: 1400px; margin: 0 auto; padding: 20px 2rem;">
+        <nav class="matrix-tabs" style="display: flex; gap: 15px; margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
+            <button class="tab-link active" id="tab-premium-btn" onclick="openTab(event, 'premium-tools')" style="background:transparent; border:none; color:var(--primary); font-family:'Orbitron',sans-serif; font-size:0.9rem; font-weight:bold; cursor:pointer; padding:6px 12px; position:relative; text-transform:uppercase; letter-spacing:1px;">🛸 Suíte Premium</button>
+            <button class="tab-link" id="admin-tab-btn" onclick="openTab(event, 'admin-panel')" style="display: none; background:transparent; border:none; color:var(--text-muted); font-family:'Orbitron',sans-serif; font-size:0.9rem; font-weight:bold; cursor:pointer; padding:6px 12px; position:relative; text-transform:uppercase; letter-spacing:1px;">💀 Console Core Admin</button>
+        </nav>
+        
+        <section id="premium-tools" class="tab-content active">
+            <!-- Main Workspace -->
+            <main class="main-container">
         
         <!-- Left Sidebar (Controls) -->
         <div class="glass-panel" style="height: fit-content;">
@@ -778,6 +785,30 @@
                 <button class="preset-btn danger-preset" onclick="applyPreset('crie um array de tamanho 5 e faca estouro de array na escrita')">
                     🔴 **Falha Fuzzing**: Memory Safety (Buffer Overflow)
                 </button>
+            </div>
+
+            <!-- DEVSIDE Repositories Section -->
+            <h2 style="border-top: 1px solid var(--border-color); padding-top: 1.2rem; margin-top: 1.5rem;">
+                📁 DEVSIDE Repositório
+            </h2>
+            <p style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 10px;">
+                Qualquer um pode visualizar o código, mas apenas usuários Premium podem usar e enviar para compilação.
+            </p>
+            <div style="margin-bottom:12px; display:flex; flex-direction:column; gap:8px; background:rgba(255,255,255,0.02); padding:10px; border-radius:6px; border:1px solid var(--border-color);">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <span style="font-size:0.75rem; color:var(--text-muted); font-weight:bold;">Simular Identidade:</span>
+                    <select id="user-tier-selector" onchange="switchSimulatedUser()" style="background:#0a0a14; color:#39ff14; border:1px solid var(--border-color); font-size:0.75rem; padding:4px 8px; border-radius:4px; font-family:'Orbitron', sans-serif; cursor:pointer;">
+                        <option value="standard">Visitante Padrão (Sem Acesso)</option>
+                        <option value="premium">Rafael Premium (Acesso Total)</option>
+                        <option value="admin">Orbe System Admin (Root Panel)</option>
+                    </select>
+                </div>
+                <button class="preset-btn" style="background:linear-gradient(135deg, #f59e0b, #e0a96d); color:#000; font-weight:bold; margin:0;" onclick="simulateStripePayment()">⚡ Simular Pagamento Stripe</button>
+            </div>
+            <div id="devside-repos-list" style="display:flex; flex-direction:column; gap:10px;">
+                <div style="text-align:center; font-size:0.75rem; color:var(--text-muted); padding:10px 0;">
+                    Carregando repositórios...
+                </div>
             </div>
         </div>
 
@@ -933,14 +964,37 @@
                     </div>
                 </div>
 
-                <button class="btn-hitl" id="btn-hitl-burn" disabled onclick="authorizeAndBurn()">
-                    AUTORIZAR GERAÇÃO & EXPORTAR BINÁRIO (.HEX)
+                <button class="btn-hitl locked" id="download-firmware-btn" disabled onclick="authorizeAndBurn()">
+                    🔒 DOWNLOAD RESTRITO (REQUER PREMIUM)
                 </button>
             </div>
 
         </div>
 
     </main>
+    </section>
+
+    <!-- Admin Panel Section -->
+    <section id="admin-panel" class="tab-content" style="display: none; background: rgba(12, 12, 22, 0.9); border: 1px solid var(--border-color); border-radius: 12px; padding: 2rem; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);">
+        <h2 style="font-family:'Orbitron',sans-serif; color:var(--primary); margin-bottom:20px; border-bottom:1px solid var(--border-color); padding-bottom:10px;">TELEMETRIA DE INFRAESTRUTURA DA ORBE SYSTEMS</h2>
+        <div class="admin-metrics-grid" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-bottom: 30px;">
+            <div class="metric-box" style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); border-radius: 8px; padding: 20px; text-align: center;">
+                <span class="label" style="display: block; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 10px;">Status do Z3 Kernel</span>
+                <span class="value green" id="metric-z3" style="font-family: 'Orbitron', sans-serif; font-size: 1.5rem; font-weight: bold; color: var(--success);">OFFLINE</span>
+            </div>
+            <div class="metric-box" style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); border-radius: 8px; padding: 20px; text-align: center;">
+                <span class="label" style="display: block; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 10px;">Assinaturas Premium Ativas</span>
+                <span class="value" id="metric-subs" style="font-family: 'Orbitron', sans-serif; font-size: 1.5rem; font-weight: bold; color: #fff;">0</span>
+            </div>
+            <div class="metric-box" style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); border-radius: 8px; padding: 20px; text-align: center;">
+                <span class="label" style="display: block; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 10px;">Usuários Cadastrados</span>
+                <span class="value" id="metric-users" style="font-family: 'Orbitron', sans-serif; font-size: 1.5rem; font-weight: bold; color: #fff;">0</span>
+            </div>
+        </div>
+        <h3 style="font-family:'Orbitron',sans-serif; font-size:0.9rem; color:var(--text-muted); margin-bottom:10px;">LOGS DO CONSOLE ROOT</h3>
+        <pre class="terminal-logs" id="admin-logs" style="background: #050510; border: 1px solid var(--border-color); border-radius: 6px; padding: 15px; font-family: 'Fira Code', monospace; font-size: 0.8rem; color: #a1a1b5; max-height: 250px; overflow-y: auto; margin: 0; white-space: pre-wrap;">[SYSTEM] Aguardando conexão segura com a API de telemetria...</pre>
+    </section>
+    </div>
 
     <script>
         let currentIR = null;
@@ -953,6 +1007,7 @@
             z3Errors: null,
             compilerOutput: ""
         };
+        let currentToken = "Bearer standard_token";
 
         // Ao carregar a página, busca a IR default
         window.addEventListener('load', async () => {
@@ -965,7 +1020,178 @@
             } catch (error) {
                 console.error("Falha ao buscar IR padrão:", error);
             }
+            // Inicializa listagem do DEVSIDE
+            loadDevsideRepositories();
         });
+
+        async function loadDevsideRepositories() {
+            try {
+                const response = await fetch('/api/devside/repositories');
+                const repos = await response.json();
+                const container = document.getElementById('devside-repos-list');
+                container.innerHTML = "";
+                
+                if (repos.length === 0) {
+                    container.innerHTML = `<div style="text-align:center; font-size:0.75rem; color:var(--text-muted); padding:10px 0;">Nenhum repositório cadastrado.</div>`;
+                    return;
+                }
+                
+                repos.forEach(repo => {
+                    const card = document.createElement('div');
+                    card.style.background = 'rgba(255,255,255,0.02)';
+                    card.style.border = '1px solid var(--border-color)';
+                    card.style.borderRadius = '6px';
+                    card.style.padding = '12px';
+                    card.style.display = 'flex';
+                    card.style.flexDirection = 'column';
+                    card.style.gap = '8px';
+                    card.style.boxShadow = '0 4px 10px rgba(0,0,0,0.1)';
+                    
+                    const header = document.createElement('div');
+                    header.style.display = 'flex';
+                    header.style.justifyContent = 'space-between';
+                    header.style.alignItems = 'center';
+                    
+                    const title = document.createElement('span');
+                    title.style.fontSize = '0.78rem';
+                    title.style.fontWeight = 'bold';
+                    title.style.color = '#fff';
+                    title.innerText = repo.name;
+                    
+                    const badge = document.createElement('span');
+                    badge.style.fontSize = '0.6rem';
+                    badge.style.padding = '2px 6px';
+                    badge.style.borderRadius = '10px';
+                    badge.style.fontWeight = 'bold';
+                    badge.style.fontFamily = "'Orbitron', sans-serif";
+                    if (repo.is_premium_only) {
+                        badge.style.background = 'rgba(245, 158, 11, 0.1)';
+                        badge.style.border = '1px solid rgba(245, 158, 11, 0.3)';
+                        badge.style.color = '#f59e0b';
+                        badge.innerText = 'PREMIUM';
+                    } else {
+                        badge.style.background = 'rgba(16, 185, 129, 0.1)';
+                        badge.style.border = '1px solid rgba(16, 185, 129, 0.3)';
+                        badge.style.color = '#10b981';
+                        badge.innerText = 'FREE';
+                    }
+                    
+                    header.appendChild(title);
+                    header.appendChild(badge);
+                    
+                    const desc = document.createElement('p');
+                    desc.style.fontSize = '0.7rem';
+                    desc.style.color = 'var(--text-muted)';
+                    desc.style.margin = '0';
+                    desc.style.lineHeight = '1.3';
+                    desc.innerText = repo.description;
+                    
+                    const btnGroup = document.createElement('div');
+                    btnGroup.style.display = 'flex';
+                    btnGroup.style.gap = '8px';
+                    
+                    const btnView = document.createElement('button');
+                    btnView.className = 'preset-btn';
+                    btnView.style.flex = '1';
+                    btnView.style.padding = '4px 8px';
+                    btnView.style.fontSize = '0.7rem';
+                    btnView.style.margin = '0';
+                    btnView.innerText = 'Visualizar';
+                    btnView.onclick = () => viewRepositoryTemplate(repo.id);
+                    
+                    const btnUse = document.createElement('button');
+                    btnUse.className = 'preset-btn';
+                    btnUse.style.flex = '1';
+                    btnUse.style.padding = '4px 8px';
+                    btnUse.style.fontSize = '0.7rem';
+                    btnUse.style.margin = '0';
+                    btnUse.style.background = 'linear-gradient(135deg, var(--primary), var(--primary-glow))';
+                    btnUse.style.color = '#050510';
+                    btnUse.style.fontWeight = 'bold';
+                    btnUse.style.border = 'none';
+                    btnUse.innerText = 'Usar';
+                    btnUse.onclick = () => useRepositoryTemplate(repo.id);
+                    
+                    btnGroup.appendChild(btnView);
+                    btnGroup.appendChild(btnUse);
+                    
+                    card.appendChild(header);
+                    card.appendChild(desc);
+                    card.appendChild(btnGroup);
+                    
+                    container.appendChild(card);
+                });
+            } catch (error) {
+                console.error("Falha ao carregar repositórios do DEVSIDE:", error);
+            }
+        }
+
+        async function viewRepositoryTemplate(repoId) {
+            showLoading("DADOS DO BANCO: RECUPERANDO PRÉVIA...");
+            try {
+                // Visualização simula bypass enviando token de admin/premium para renderizar na tela
+                const response = await fetch(`/api/devside/repositories/${repoId}/compile-prep`, {
+                    headers: { 'Authorization': 'Bearer premium_token' }
+                });
+                if (!response.ok) {
+                    throw new Error("Erro ao obter prévia de código do repositório.");
+                }
+                const data = await response.json();
+                hideLoading();
+                
+                // Popula o visualizador de pseudocódigo com a IR formatada e ativa a aba correspondente
+                document.getElementById('pseudocode-container').innerText = 
+                    `// DEVSIDE TEMPLATE: ${data.repository}\n` +
+                    `// Descrição: ${data.description}\n\n` +
+                    JSON.stringify(data.pipeline_ready_payload, null, 4);
+                
+                switchLeftTab('pseudo');
+                
+            } catch (error) {
+                hideLoading();
+                alert("Falha ao obter prévia: " + error.message);
+            }
+        }
+
+        async function useRepositoryTemplate(repoId) {
+            const role = document.getElementById('user-tier-selector').value;
+            
+            showLoading("DADOS DO BANCO: RECUPERANDO TEMPLATE...");
+            
+            try {
+                // Simula latência natural de acesso a banco
+                await new Promise(resolve => setTimeout(resolve, 800));
+                
+                const response = await fetch(`/api/devside/repositories/${repoId}/compile-prep`, {
+                    headers: { 'Authorization': currentToken }
+                });
+                
+                if (!response.ok) {
+                    const err = await response.json().catch(() => ({}));
+                    throw new Error(err.error || `HTTP ${response.status}`);
+                }
+                
+                const data = await response.json();
+                currentIR = data.pipeline_ready_payload;
+                executionPipelineData.intermediateRepresentation = currentIR;
+                
+                // Preenche o input do prompt
+                document.getElementById('prompt-input').value = `[DEVSIDE] ${data.repository}`;
+                
+                // Reseta a UI antes de iniciar o pipeline cyberpunk
+                resetUI();
+                
+                // Exibe a representação do JSON carregado no editor de pseudocódigo
+                document.getElementById('pseudocode-container').innerText = JSON.stringify(currentIR, null, 4);
+                
+                // Dispara o pipeline direto para a verificação lógica (bypass da IA geradora)
+                runPipelineVerification(currentIR);
+                
+            } catch (error) {
+                hideLoading();
+                alert("🔒 ACESSO BLOQUEADO: " + error.message);
+            }
+        }
 
         function applyPreset(text) {
             document.getElementById('prompt-input').value = text;
@@ -1085,7 +1311,10 @@
         function resetUI() {
             currentIR = null;
             compilationResult = null;
-            document.getElementById('btn-hitl-burn').disabled = true;
+            const downloadBtn = document.getElementById('download-firmware-btn');
+            downloadBtn.disabled = true;
+            downloadBtn.className = "btn-hitl locked";
+            downloadBtn.innerHTML = "🔒 DOWNLOAD RESTRITO (REQUER PREMIUM)";
             document.getElementById('fuzzingMetricsDashboard').style.display = 'none';
             document.getElementById('exportReportBtn').style.display = 'none';
             document.getElementById('compilerWarningBadge').style.display = 'none';
@@ -1148,7 +1377,7 @@
             proverCard.classList.add('active');
             proverBadge.innerText = "Z3 SOLVER ATIVO...";
             
-            showLoading("Z3 THEOREM PROVER PROVANDO SEGURANÇA...");
+            showLoading("MÁQUINA ATIVA: INVOCANDO PROVER MATEMÁTICO Z3...");
 
             try {
                 const provRes = await fetch('/api/verify', {
@@ -1209,6 +1438,7 @@
             }, 50);
 
             try {
+                showLoading("MÁQUINA ATIVA: INICIANDO SANDBOX FUZZING...");
                 const fuzzRes = await fetch('/api/fuzz', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -1251,7 +1481,7 @@
         }
 
         async function triggerCompilation(ir, signal) {
-            showLoading("TRADUZINDO IR & COMPILANDO PARA AVR...");
+            showLoading("MÁQUINA ATIVA: TRADUZINDO IR & COMPILANDO EM HEX...");
             
             try {
                 const compRes = await fetch('/api/compile', {
@@ -1272,9 +1502,18 @@
                 executionPipelineData.compilerOutput = compilationResult.log;
                 checkCompilerWarnings(compilationResult.log);
 
-                // HABILITA O HUMAN IN THE LOOP!
-                // O código passou por tripla verificação e compilou!
-                document.getElementById('btn-hitl-burn').disabled = false;
+                // HABILITA O DOWNLOAD CONFORME RBAC TIER!
+                const downloadBtn = document.getElementById('download-firmware-btn');
+                const tier = document.getElementById('user-tier-selector').value;
+                if (tier === "premium") {
+                    downloadBtn.disabled = false;
+                    downloadBtn.className = "btn-hitl unlocked";
+                    downloadBtn.innerHTML = "📥 DOWNLOAD FIRMWARE (HEX COMPILADO)";
+                } else {
+                    downloadBtn.disabled = true;
+                    downloadBtn.className = "btn-hitl locked";
+                    downloadBtn.innerHTML = "🔒 DOWNLOAD RESTRITO (REQUER PREMIUM)";
+                }
                 resetUIState();
 
             } catch (error) {
@@ -1342,6 +1581,116 @@
             document.body.appendChild(downloadAnchor);
             downloadAnchor.click();
             downloadAnchor.remove();
+        }
+
+        function switchSimulatedUser() {
+            const tier = document.getElementById('user-tier-selector').value;
+            const downloadBtn = document.getElementById('download-firmware-btn');
+            const adminTabBtn = document.getElementById('admin-tab-btn');
+
+            if (tier === "premium") {
+                currentToken = "Bearer premium_token";
+                adminTabBtn.style.display = "none";
+                
+                // Destrava o botão de download de firmware se já compilado
+                if (compilationResult) {
+                    downloadBtn.disabled = false;
+                    downloadBtn.className = "btn-hitl unlocked";
+                    downloadBtn.innerHTML = "📥 DOWNLOAD FIRMWARE (HEX COMPILADO)";
+                } else {
+                    downloadBtn.disabled = true;
+                    downloadBtn.className = "btn-hitl locked";
+                    downloadBtn.innerHTML = "🔒 PREMIUM ATIVO (AGUARDANDO COMPILAÇÃO)";
+                }
+            } else if (tier === "admin") {
+                currentToken = "Bearer admin_token";
+                adminTabBtn.style.display = "block";
+                fetchAdminMetrics();
+            } else {
+                currentToken = "Bearer standard_token";
+                adminTabBtn.style.display = "none";
+                
+                // Trava o botão de download de firmware
+                downloadBtn.disabled = true;
+                downloadBtn.className = "btn-hitl locked";
+                downloadBtn.innerHTML = "🔒 DOWNLOAD RESTRITO (REQUER PREMIUM)";
+            }
+        }
+
+        // Dispara um payload real de Webhook simulado para testar se o banco local salva
+        async function simulateStripePayment() {
+            showLoading("CONECTANDO AO GATEWAY DO STRIPE...");
+            try {
+                // Simulação de latência de rede
+                await new Promise(resolve => setTimeout(resolve, 800));
+                
+                const response = await fetch('/api/v1/webhooks/stripe', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        type: "checkout.session.completed",
+                        data: {
+                            object: {
+                                id: "cs_test_IMORTAL_" + Date.now(),
+                                customer_details: { email: "rafael.premium@orbesystems.com.br" }
+                            }
+                        }
+                    })
+                });
+                const data = await response.json();
+                if (data.success) {
+                    showToast("Faturamento", "Webhook do Stripe processado! Banco de dados atualizado.", "success");
+                    document.getElementById('user-tier-selector').value = "premium";
+                    switchSimulatedUser();
+                } else {
+                    throw new Error(data.error);
+                }
+            } catch (e) {
+                showToast("Erro no Webhook", e.message, "danger");
+            } finally {
+                hideLoading();
+            }
+        }
+
+        async function fetchAdminMetrics() {
+            try {
+                const response = await fetch('/api/admin/metrics', {
+                    method: 'GET',
+                    headers: { 'Authorization': currentToken }
+                });
+                const data = await response.json();
+                
+                if (response.ok) {
+                    document.getElementById('metric-z3').innerText = data.z3_engine_status;
+                    document.getElementById('metric-subs').innerText = data.metrics.active_premium_subscribers;
+                    document.getElementById('metric-users').innerText = data.metrics.total_users;
+                    
+                    document.getElementById('admin-logs').innerHTML += `\n[ROOT] Telemetria sincronizada com sucesso às ${new Date().toLocaleTimeString()}`;
+                } else {
+                    document.getElementById('admin-logs').innerHTML += `\n[ERR] Falha de autenticação: ${data.error}`;
+                }
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        function showToast(title, message, type) {
+            alert(`[${title.toUpperCase()}] ${message}`);
+        }
+
+        function openTab(event, tabId) {
+            const tabContents = document.querySelectorAll('.tab-content');
+            tabContents.forEach(content => content.style.display = 'none');
+
+            const tabLinks = document.querySelectorAll('.tab-link');
+            tabLinks.forEach(link => {
+                link.classList.remove('active');
+                link.style.color = 'var(--text-muted)';
+            });
+
+            document.getElementById(tabId).style.display = 'block';
+            event.currentTarget.classList.add('active');
+            event.currentTarget.style.color = 'var(--primary)';
         }
 \n    </script>
 

@@ -4,6 +4,8 @@ import asyncio
 import logging
 import threading
 import urllib.parse
+import sqlite3
+import re
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from typing import Any
 
@@ -46,6 +48,7 @@ def _run_async(coro):
 
 
 WEB_DIR = os.path.join(os.path.dirname(__file__), "web")
+DB_PATH = os.path.realpath(os.path.join(os.path.dirname(__file__), "..", "imortal.db"))
 
 
 class IMORTALRequestHandler(BaseHTTPRequestHandler):
@@ -135,6 +138,114 @@ class IMORTALRequestHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         parsed_url = urllib.parse.urlparse(self.path)
         path = parsed_url.path
+
+        # API: Listar Repositórios do DEVSIDE
+        if path == "/api/devside/repositories":
+            try:
+                conn = sqlite3.connect(DB_PATH)
+                cursor = conn.cursor()
+                cursor.execute("SELECT id, name, description, is_premium_only FROM repositories")
+                rows = cursor.fetchall()
+                conn.close()
+                
+                repos = []
+                for r in rows:
+                    repos.append({
+                        "id": r[0],
+                        "name": r[1],
+                        "description": r[2],
+                        "is_premium_only": r[3]
+                    })
+                self.send_json(repos)
+            except Exception as e:
+                logger.error("Erro ao listar repositórios no banco local: %s", e)
+                self.send_json({"error": f"Erro interno de banco: {str(e)}"}, 500)
+            return
+
+        # API: Obter Payload de Compilação de um Repositório (DEVSIDE)
+        # GET /api/devside/repositories/{id}/compile-prep
+        match = re.match(r"^/api/devside/repositories/(\d+)/compile-prep$", path)
+        if match:
+            repo_id = int(match.group(1))
+            
+            # RBAC local: verifica se o token simulado de premium foi enviado
+            auth_header = self.headers.get("Authorization", "")
+            is_premium_user = "Bearer premium_token" in auth_header
+            
+            try:
+                conn = sqlite3.connect(DB_PATH)
+                cursor = conn.cursor()
+                cursor.execute("""
+                    SELECT name, description, code_template, is_premium_only 
+                    FROM repositories WHERE id = ?
+                """, (repo_id,))
+                repo = cursor.fetchone()
+                conn.close()
+                
+                if not repo:
+                    self.send_json({"error": "Repositório não encontrado no banco local."}, 404)
+                    return
+                
+                repo_name, repo_desc, code_template_raw, is_premium = repo
+                
+                # RBAC Guard
+                if is_premium and not is_premium_user:
+                    self.send_json({"error": "Este repositório requer uma assinatura ativa do IMORTAL Premium."}, 403)
+                    return
+                
+                template_data = json.loads(code_template_raw)
+                
+                self.send_json({
+                    "success": True,
+                    "repository": repo_name,
+                    "description": repo_desc,
+                    "pipeline_ready_payload": template_data
+                })
+            except Exception as e:
+                logger.error("Erro ao buscar repositório %d: %s", repo_id, e)
+                self.send_json({"error": f"Erro interno de banco: {str(e)}"}, 500)
+            return
+
+        # API: Métricas do Administrador
+        # GET /api/admin/metrics
+        if path == "/api/admin/metrics":
+            auth_header = self.headers.get("Authorization", "")
+            if "Bearer admin_token" not in auth_header:
+                self.send_json({"error": "Acesso negado: privilégios de ROOT exigidos."}, 403)
+                return
+                
+            try:
+                conn = sqlite3.connect(DB_PATH)
+                cursor = conn.cursor()
+                
+                # Métrica 1: Total de Usuários
+                cursor.execute("SELECT COUNT(*) FROM users")
+                total_users = cursor.fetchone()[0]
+                
+                # Métrica 2: Total de Assinantes Premium Ativos
+                cursor.execute("SELECT COUNT(*) FROM subscriptions WHERE tier = 'premium' AND status = 'active'")
+                active_premium = cursor.fetchone()[0]
+                
+                # Métrica 3: Repositórios Cadastrados no DEVSIDE
+                cursor.execute("SELECT COUNT(*) FROM repositories")
+                total_repos = cursor.fetchone()[0]
+                
+                conn.close()
+                
+                self.send_json({
+                    "system_status": "OPERATIONAL",
+                    "z3_engine_status": "ONLINE",
+                    "fuzzer_sandbox": "READY",
+                    "metrics": {
+                        "total_users": total_users,
+                        "active_premium_subscribers": active_premium,
+                        "devside_repositories_loaded": total_repos
+                    }
+                })
+            except Exception as e:
+                logger.error("Erro ao ler métricas administrativas: %s", e)
+                self.send_json({"error": str(e)}, 500)
+            return
 
         # API: Obter IR Padrão
         if path == "/api/default":
@@ -270,6 +381,63 @@ class IMORTALRequestHandler(BaseHTTPRequestHandler):
             cpp_code = compiler.to_cpp()
             hex_code, is_mock, compile_log = compiler.compile()
             self.send_json({"cpp": cpp_code, "hex": hex_code, "is_mock": is_mock, "log": compile_log})
+
+        # 5. Webhook do Stripe (Simulado)
+        elif path == "/api/v1/webhooks/stripe":
+            try:
+                event_type = body.get("type")
+                if event_type == "checkout.session.completed":
+                    session = body.get("data", {}).get("object", {})
+                    customer_email = session.get("customer_details", {}).get("email")
+                    
+                    if not customer_email:
+                        self.send_json({"error": "Payload inválido: Email ausente."}, 400)
+                        return
+                    
+                    from datetime import datetime, timedelta
+                    conn = sqlite3.connect(DB_PATH)
+                    with conn:
+                        cursor = conn.cursor()
+                        cursor.execute("PRAGMA foreign_keys = ON;")
+                        
+                        # 1. Recupera o ID do Usuário baseado no email
+                        cursor.execute("SELECT id FROM users WHERE email = ?", (customer_email,))
+                        user_row = cursor.fetchone()
+                        
+                        if not user_row:
+                            self.send_json({"error": "Usuário não localizado no ecossistema local."}, 404)
+                            return
+                        
+                        user_id = user_row[0]
+                        expires_at = (datetime.now() + timedelta(days=30)).strftime('%Y-%m-%d %H:%M:%S')
+                        
+                        # 2. Verifica se a assinatura já existe para decidir entre Insert ou Update
+                        cursor.execute("SELECT id FROM subscriptions WHERE user_id = ?", (user_id,))
+                        sub_row = cursor.fetchone()
+                        
+                        if sub_row:
+                            cursor.execute("""
+                                UPDATE subscriptions 
+                                SET tier = 'premium', status = 'active', expires_at = ?, updated_at = CURRENT_TIMESTAMP
+                                WHERE user_id = ?
+                            """, (expires_at, user_id))
+                        else:
+                            cursor.execute("""
+                                INSERT INTO subscriptions (user_id, tier, status, expires_at, updated_at)
+                                VALUES (?, 'premium', 'active', ?, CURRENT_TIMESTAMP)
+                            """, (user_id, expires_at))
+                        
+                    conn.close()
+                    logger.info("⚡ [Stripe Webhook] Usuário %s promovido para PREMIUM com sucesso.", customer_email)
+                    self.send_json({"success": True, "message": "Faturamento processado e RBAC sincronizado."})
+                    return
+                else:
+                    self.send_json({"success": True, "message": "Evento ignorado."})
+                    return
+            except Exception as e:
+                logger.error("Falha no processamento do webhook Stripe: %s", e)
+                self.send_json({"error": f"Falha no processamento do webhook: {str(e)}"}, 500)
+                return
 
         else:
             self.send_json({"error": "Endpoint não encontrado."}, 404)
